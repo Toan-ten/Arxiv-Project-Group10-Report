@@ -38,6 +38,18 @@ $$\text{GET https://api.semanticscholar.org/graph/v1/paper/ARXIV:}\{arxiv\_id\}\
 - Bảo mật khóa API và giới hạn kích thước: Khóa truy cập được đọc từ biến môi trường `SEMANTIC_SCHOLAR_API_KEY` và gắn vào tiêu đề `x-api-key`. Hệ thống chặn mọi chuyển hướng HTTP (redirect) để không làm rò rỉ khóa sang máy chủ khác, không ghi khóa hoặc nội dung phản hồi vào nhật ký lỗi, từ chối trang dữ liệu nếu phát hiện phản hồi bất thường chứa chuỗi khóa (`response_contains_secret`), và giới hạn kích thước mỗi phản hồi tối đa 10 MB (`max_response_bytes = 10_000_000`).
 - Phục hồi và đối chiếu Snapshot (`resume_from`): Khi truyền một snapshot dở dang (`partial` hoặc `failed`) vào tham số `resume_from`, hệ thống thực hiện đọc lại từ `offset = 0` và đối chiếu từng phần tử ở phần đầu (prefix) với dữ liệu đã lưu. Nếu dữ liệu khớp và đọc vượt qua mốc cũ, hệ thống trả về snapshot mới đầy đủ hơn; nếu phát hiện máy chủ thay đổi thứ tự hoặc rút ngắn dữ liệu gây mâu thuẫn prefix, hệ thống bảo toàn dữ liệu cũ và ghi nhận mã chẩn đoán vào trường `error` để kiểm toán.
 
-## 5. Hiện trạng kiểm thử và lộ trình kết nối đường ống
+## 5. Hiện trạng kiểm thử và tích hợp
 
-Hiện tại, toàn bộ module `src.semantic_scholar` đã được hoàn thiện mã nguồn và vượt qua bộ kiểm thử đơn vị ngoại tuyến gồm hơn 1.500 dòng mã kiểm thử (`tests/test_semantic_scholar.py` và `tests/test_semantic_scholar_references.py`), bao phủ các kịch bản phân trang, lỗi mạng, giới hạn tần suất HTTP 429, kiểm tra lược đồ `CorpusStorage` và đối chiếu phục hồi snapshot. Bước nối trực tiếp module này vào tiến trình tự động của `src.pipeline` và chạy thu thập thực tế trên máy ảo Google Colab sẽ cung cấp các số đo thực nghiệm cho chương Thống kê dữ liệu.
+Semantic Scholar đã được nối vào luồng M1 ba pha: metadata được lấy theo batch cấu hình M1 tối đa 50 ID mỗi request, còn references được tải phân trang riêng cho từng paper và checkpoint theo trạng thái. Kiểm thử ngoại tuyến của module bao phủ phân trang, lỗi mạng, HTTP 429, lược đồ `CorpusStorage` và phục hồi snapshot. Các con số báo cáo cuối cùng phải được tạo từ audit của corpus Colab hoàn tất; kết quả pilot hoặc dữ liệu placeholder không đại diện cho benchmark toàn nhóm.
+
+## 6. Định nghĩa chỉ số references và mẫu số
+
+Các chỉ số references được tính trên dữ liệu thô trong `references.json`, không suy ra từ số dòng `references.csv`:
+
+| Chỉ số | Tử số / giá trị | Mẫu số | Diễn giải |
+|---|---|---|---|
+| References thô trung bình mỗi paper | Tổng số item trong các danh sách references hoàn tất | Số paper có danh sách references hoàn tất | Bao gồm item không có arXiv ID; không tính danh sách partial/failed như số 0. |
+| Tỷ lệ metadata đầy đủ | Item có title, authors, ngày submission/publication và Semantic Scholar paper ID không rỗng | Tổng item thô trong các danh sách hoàn tất | arXiv ID không phải điều kiện của chỉ số metadata này. |
+| Tỷ lệ item có arXiv ID | Item thô có `arxiv_id` không rỗng | Tổng item thô trong các danh sách hoàn tất | Cho biết tỷ lệ item đủ ID để xét xuất; bảng cuối có thể ít dòng hơn do lọc item thiếu ID và gộp cạnh trùng. |
+
+Do các mẫu số khác nhau, số dòng `references.csv` không được dùng làm tổng references thô hoặc thay cho tỷ lệ metadata. Giá trị lịch sử chỉ được đưa vào báo cáo sau khi truy lại được phép tính và xác nhận nguồn là `references.json` hay bảng CSV đã lọc; các số không có provenance không được hard-code vào báo cáo.

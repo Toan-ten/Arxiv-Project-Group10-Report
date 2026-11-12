@@ -48,10 +48,18 @@
     "reduction_percentage": null
   },
   "reference_metrics": {
+    "references_in_complete_lists": null,
     "total_crawled_references": null,
+    "complete_reference_papers": null,
     "avg_references_per_paper": null,
+    "avg_references_denominator_papers": null,
+    "avg_references_definition": "Tổng item references thô trong các danh sách hoàn tất chia cho số paper có danh sách references hoàn tất; gồm item không có arXiv ID.",
     "references_with_arxiv_id": null,
     "references_with_arxiv_id_percent": null,
-    "s2_metadata_success_rate_percent": null
+    "references_with_arxiv_id_denominator": null,
+    "s2_metadata_complete_records": null,
+    "s2_metadata_eligible_records": null,
+    "s2_metadata_success_rate_percent": null,
+    "s2_metadata_success_definition": "Item có title, authors, submission/publication date và Semantic Scholar paper ID không rỗng; arXiv ID không bắt buộc."
   }
 }
