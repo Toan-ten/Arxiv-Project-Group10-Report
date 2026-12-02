@@ -1,65 +1,1248 @@
 {
-  "is_placeholder": true,
-  "status": "pending_colab_execution",
-  "note": "Khung lược đồ dữ liệu tổng hợp Giai đoạn 1. Các giá trị thực nghiệm sẽ được cập nhật tự động sau khi hoàn tất lượt chạy trên máy ảo Google Colab.",
-  "dataset_scope": {
-    "total_candidate_positions": 20000,
-    "members_count": 4,
-    "candidate_per_member": 5000,
-    "candidate_ranges": [
-      {
-        "member": "Trương Tuấn Anh",
-        "mssv": "24120260",
-        "range": "2501.02642 - 2501.07641",
-        "candidate_count": 5000
+  "schema_version": 1,
+  "status": "INCOMPLETE",
+  "is_placeholder": false,
+  "provisional": true,
+  "provisional_members": [
+    "24120010"
+  ],
+  "missing_members": [],
+  "invalid_members": [],
+  "unavailable_members": [],
+  "provenance": {
+    "generated_at": "2026-12-02T01:26:25.348347+00:00",
+    "root": "<workspace>/local_validations/m1_group_final_2026-12",
+    "runtime_commit": "54e13ad6ef806546e8c720341c5d502f3f306f35",
+    "statistics_script_sha256": "558821cc2f4915030c88fdb3f87f3837521e59c3a772c9b0649c5560d646701f",
+    "python_version": "3.14.4",
+    "assignment_source": "config/group10_id_ranges.json",
+    "metric_definition": "m1-group-statistics-v1"
+  },
+  "members": {
+    "24120010": {
+      "status": "PROVISIONAL",
+      "issues": [
+        {
+          "cohort": 21,
+          "issue": "s2_checkpoint_invalid",
+          "detail": "S2 cohort 21 chưa có checkpoint hoàn tất."
+        },
+        {
+          "cohort": 37,
+          "issue": "s2_checkpoint_invalid",
+          "detail": "S2 cohort 37 chưa có checkpoint hoàn tất."
+        }
+      ],
+      "provenance": {
+        "data_dir": "<workspace>/local_validations/m1_group_final_2026-12/24120010_f4e9127/exports/1bcd8b6f472ed8b64e96f5af965b9b4021e6412d81a7e621fe357c7f05c6930b/working",
+        "manifest_sha256": "9389adea37ae459845405664c31b266da3044f63b36388b7d8fb6db8c358ec8a",
+        "runtime": "f4e91276c0fd41942c2788cc76e93b2d90b48802",
+        "is_official": false,
+        "provisional": true,
+        "working_dir": "<workspace>/local_validations/m1_group_final_2026-12/24120010_f4e9127/exports/1bcd8b6f472ed8b64e96f5af965b9b4021e6412d81a7e621fe357c7f05c6930b/working",
+        "code_commit": "f4e91276c0fd41942c2788cc76e93b2d90b48802",
+        "evidence_fingerprint": {
+          "sha256": "2c4495a5c5d449afa5d66cad2cd6375c1f9d33346a6629257c3f8c854a828e50",
+          "cohorts": {
+            "1": {
+              "s2_checkpoint_sha256": "717473d7088ed7208d140fdf5fdae5ecf86728aef6e2a6882cd88249e087fce7",
+              "archive_manifest_sha256": "42b06167486c474011b52ef9cb7619ba0acc277b3ded757497388b61e2e6db5a"
+            },
+            "2": {
+              "s2_checkpoint_sha256": "248865808f306292d6e60ccdeedfced8071d76d5a8d035530f1231470397c4c1",
+              "archive_manifest_sha256": "7f3d28d569d5a85fda31ebfcb2c6de17e275b183fddc2f3a9ad227618e96a55c"
+            },
+            "3": {
+              "s2_checkpoint_sha256": "553b998a2deb8d476ddf0dd8755ed2263f0a1de40b0265e7e4d2064bc99a06f3",
+              "archive_manifest_sha256": "f2909f6f5e93e89d8eb426e020e47c604fea3badf7d8258e3ee5d23564663a78"
+            },
+            "4": {
+              "s2_checkpoint_sha256": "f8a8deb9b8990f34cca4d9bcf084059fc35d6be16b551125e548af3270f92dc4",
+              "archive_manifest_sha256": "3085d10d6e2b428382d613a3ba4828608ff59e3a82ccaf2e0bbda01f1a67cdff"
+            },
+            "5": {
+              "s2_checkpoint_sha256": "9f7ed56cc8f04110079d8f39f22c98985cf77bf9a8d8d4e92fda5ecf9db48359",
+              "archive_manifest_sha256": "8fad66e3f694fba8c2aca5225af65e8f5c6092057fcdbcfa5dded2ff97829e75"
+            },
+            "6": {
+              "s2_checkpoint_sha256": "e99b949b2ebf7a0c6e32ee068ba8c38790bb4d274b7390c7b8705f483aa7824e",
+              "archive_manifest_sha256": "bfe78e10e8339f940e3ff8931f9e26985da45480b9a465744a5cf5f3359b6c17"
+            },
+            "7": {
+              "s2_checkpoint_sha256": "53eb6fd51e6f37667f7f72b5b0acf8abfa08488f0df77dc86a782d516d40e16f",
+              "archive_manifest_sha256": "b3878e4b45f1c3f779370c29a5b44ae4f2e06a55f63c7a61e9e08637ebcc9653"
+            },
+            "8": {
+              "s2_checkpoint_sha256": "f3f7425d83c4d9bebe4994a3d74042863bad1e2f012ea8a65f98cebed1739b0c",
+              "archive_manifest_sha256": "5230af33ce7e1c36a7cf82c4366aaba73a7675202ebf364b894bfa3d5b4fe981"
+            },
+            "9": {
+              "s2_checkpoint_sha256": "b40eb26697acd7e8177148440fa0cce7414116b60124aa345c2c53101024fa7c",
+              "archive_manifest_sha256": "a0353fbf516131c2699b6f36146a82a8412f4a1d9ce4d0f8f79360751be44f28"
+            },
+            "10": {
+              "s2_checkpoint_sha256": "542062a9c08ce9d0eb02442fd28af235bd9282590e89e05b90ee257c6c5da482",
+              "archive_manifest_sha256": "3b7596b3ad4db6947b21db6cf25b0016c36d1ae8385ae43f050df6e9254760a3"
+            },
+            "11": {
+              "s2_checkpoint_sha256": "4f3c2d4bf130462b7edd719e9ea251c7a0290990fd3dbaadca7f749c403490d7",
+              "archive_manifest_sha256": "c98fc8406c62a9cbff5a8f729d30a719658c6bc1f2569cc24bd179a45536f2d0"
+            },
+            "12": {
+              "s2_checkpoint_sha256": "b95b33175913d4273f9fad010fe01b76c27231ef53f33905f2d7603848473dc4",
+              "archive_manifest_sha256": "6f378def278053a5f89645bc1321bc5cb9719e678828cbcef3f95f540c1af099"
+            },
+            "13": {
+              "s2_checkpoint_sha256": "4c2441044f9b0cddc57e0a44814668d18ace2ca77658eae4ef6c588eca906cbd",
+              "archive_manifest_sha256": "af5befc76a0bf4bff61d25664a1b62724d75f3813701d62197b33d0a31879b85"
+            },
+            "14": {
+              "s2_checkpoint_sha256": "1e8cd6ab521ac972dad05fa5d20f72ab445217d93fbe45702274f5e1042084ee",
+              "archive_manifest_sha256": "2ba589f3efdec1b647e678aa3acbcb68a5565ea491e37ace1b20124541d79da8"
+            },
+            "15": {
+              "s2_checkpoint_sha256": "ace798570c9e2c2b44e565b29667994dc3fe427b44de38bbe074672aac1d8342",
+              "archive_manifest_sha256": "e46b6bc942f8241b2ae6c73879b081f48a0c98d4d1cd02b5886c88de1152b0f2"
+            },
+            "16": {
+              "s2_checkpoint_sha256": "6bb4665b971b4c4064aef15426fed828a182c7d44078f937fc46825fe296693c",
+              "archive_manifest_sha256": "99d4047e9fcef4d96ca85373732cd141cccb3d870d7c510a0abbd31301ac943d"
+            },
+            "17": {
+              "s2_checkpoint_sha256": "a04b12751f0d8e1dc79abc3baf28d6229eec09cf7aba36212003b5ec4095832e",
+              "archive_manifest_sha256": "06d7d675856edcfb498a202d57b3957dfc113f2c04d5cc1601c2ec496d0fd428"
+            },
+            "18": {
+              "s2_checkpoint_sha256": "3e00495007124be983450926d999e460f2cf00e9bcea41340cc0a75b42e71597",
+              "archive_manifest_sha256": "38cee3a0bb1e9c1d6e419a4f9bedf97241fa6cae1ab7128b1f32ee435dc198f6"
+            },
+            "19": {
+              "s2_checkpoint_sha256": "a9ec13fb37230d5667d2d93975570cf1568dbed84d8b113e52527a5a8d62328b",
+              "archive_manifest_sha256": "e9a47d14007b60e9b4b22fe16ae743d803a64022f3a28b631c2819a5bceb0347"
+            },
+            "20": {
+              "s2_checkpoint_sha256": "fe1472801134e55c7e0e69729de7866546655668d81717ea3016cf53d9df0a73",
+              "archive_manifest_sha256": "58fd95c2542d5e292c9943b9ea9e22b333fec863d23d84c6e8a66f976ae122ec"
+            },
+            "21": {
+              "s2_checkpoint_sha256": "3e201a5f9dc47fc7a9a9c25bd0095e471d6b5cf54c92a90129519dca475e0c2d",
+              "archive_manifest_sha256": "686f93e3e41196dba7d47cd29218b740faca42412df8a14124abcd8d1375bd37"
+            },
+            "22": {
+              "s2_checkpoint_sha256": "ccfd2406be0680b5a227e79f5ebeeb28a12a543d7eb9ca0315be97042f6ad514",
+              "archive_manifest_sha256": "ed9f3bb1ca5f12ccbc28a574d84b30f99c715067530284345a68f979a0cb2a4b"
+            },
+            "23": {
+              "s2_checkpoint_sha256": "c15923f254cceb454bd440191b6a593c198941eb8c56b65ae5e26b87c75310dc",
+              "archive_manifest_sha256": "13e5bb6d95e7590ca5afe7bee70e61bd87f6680d4190a6209dfa77f0fabc5cb1"
+            },
+            "24": {
+              "s2_checkpoint_sha256": "052327c12d78e79790447597ddeb297b6e61e0cb95fbad12cfefec10b58dab28",
+              "archive_manifest_sha256": "cfdf9a2fc2a0b4708db1a2025fdf9b400f1c8a41ba29fc2a7552e8d1ddbda6b5"
+            },
+            "25": {
+              "s2_checkpoint_sha256": "7067d2afe0c7b2d7e5424eac87f0ce661fe106d3f90090caed9335460f954ab5",
+              "archive_manifest_sha256": "498af80f04aaa27d790385ec8d69eccc0b596904d89cf34f68a6be1e06a99795"
+            },
+            "26": {
+              "s2_checkpoint_sha256": "4774c1a25030f0cf1034d2054d604030ec00749e5255ed0da99c500f01d1ad49",
+              "archive_manifest_sha256": "5c76b2225e8965bd4517969fcb7f588ae5552fe445af8779714c7270f95e66fb"
+            },
+            "27": {
+              "s2_checkpoint_sha256": "782900362c621a8dea55fc314bf9715e64b061b52325c75ec0605afd98f51056",
+              "archive_manifest_sha256": "87036211d094603a7f88d835e3c8b6dc8997fe6eadec6d4e10f67f2b73d9d0f3"
+            },
+            "28": {
+              "s2_checkpoint_sha256": "dc46bf3299877c2e654e58e090e7de0707c5308f09d3116ce1c38b862968996b",
+              "archive_manifest_sha256": "19a76e4347254e51231f68a3176aa7a2b0378089b8a8dcaaf7e083c92e40e8b7"
+            },
+            "29": {
+              "s2_checkpoint_sha256": "3c1867c2c112ebc7d9b37a682f7af2045a440d27378bd169a2e05b4dd973672f",
+              "archive_manifest_sha256": "3e1411b3402786047b82063b028839b59637b6dccbf7c25a54d042add9ad62ec"
+            },
+            "30": {
+              "s2_checkpoint_sha256": "49c5d68e9614a977e15312560b2c41ec06adfb6ab4dbc17a94f4e4d7fc81500f",
+              "archive_manifest_sha256": "5df20d808e47439c8454597d7af4809e382f0f85c8775ec27ba5a7e5f514b08f"
+            },
+            "31": {
+              "s2_checkpoint_sha256": "d1e789c64aacca2bc941d6e063fc70e5ec9f29b6e2bf0837acb342db77ce5123",
+              "archive_manifest_sha256": "e95e664b8c689aa83cd4cdacae4e9adba0a88bc2f620a79f3f4ed25d975a4512"
+            },
+            "32": {
+              "s2_checkpoint_sha256": "ed4041699600b5e3d2d9b52bd14269e3bd533b48ea36f082369d25c58eed89e4",
+              "archive_manifest_sha256": "f620cb18b66535c89a1a0fe5aa505eaeaf9a529b6bddb58cccf6546fb20f3b58"
+            },
+            "33": {
+              "s2_checkpoint_sha256": "534436f852daed1ec6af014115b643be2cb441341e70550e517b2bc1c35eb3f6",
+              "archive_manifest_sha256": "b5dbfacc69cd79be4445c9b682420f6badfd9734dbe13a745bf7772487bb1b25"
+            },
+            "34": {
+              "s2_checkpoint_sha256": "fc0e3c23269621865ea3b1559f7c3401cea1fa186649a31a051fed061fcda3a3",
+              "archive_manifest_sha256": "c91613b7bf17fb4dfb4d473f12d555138ae4d3bc3a1f1e823c6938fd7fdb4037"
+            },
+            "35": {
+              "s2_checkpoint_sha256": "bc6b7883f39b38dae32b4fcb0c219ea94ff7d3fbf35c69a654865e214a43efa8",
+              "archive_manifest_sha256": "b1468a481aa0634b56d38a304fb0a703b1d7f4be8012b13269b085b9013d1dce"
+            },
+            "36": {
+              "s2_checkpoint_sha256": "c80ee32f42eb787b230254f6b39dc9f284d36c0a2359b414ecb9d55b4eed3b6f",
+              "archive_manifest_sha256": "a122e5d46e706666316472bd6a2dc2d7ad16cb5d136e89ac7a1d8917f28c139c"
+            },
+            "37": {
+              "s2_checkpoint_sha256": "e6a7c5422ea4c7311ed4c9bb073098a09c5abb2d2cb6dacfebccb9fa6779ccec",
+              "archive_manifest_sha256": "10746a41898f9bf3101a72e28316221d62a25a73480534bf009b689da38fff02"
+            },
+            "38": {
+              "s2_checkpoint_sha256": "5584c40dc8e22ea9a9480e58e0bc6d45df4ffb31cbd61f7e9ca661617fbdc976",
+              "archive_manifest_sha256": "780802fd5a1758a730c5c0297ea6236ea637e938ebf66a7ec575479401de5c3a"
+            },
+            "39": {
+              "s2_checkpoint_sha256": "661d850d7e35dabdda31849c990973b979616bca0dc534d1a1461cf2e807fe0a",
+              "archive_manifest_sha256": "3fad54a00479dbc7d9f5befb77719cf5ac7ed50146eed3c4088bc0bf2f2f7fed"
+            },
+            "40": {
+              "s2_checkpoint_sha256": "5676f2ae27ccf79f256b380c4bb7a4a7ede03287643bab970876b090b0e4f041",
+              "archive_manifest_sha256": "9a9efac56ea35f756701e73b3edefa049f345333f25eb4b9ba78194f84b3467e"
+            },
+            "41": {
+              "s2_checkpoint_sha256": "c47aa625eb18127930a3263d33b8c46ea27c8a522414e90c571de7e066f772dd",
+              "archive_manifest_sha256": "ce7bd33a5be27e7dd644c29210d236a59fd13ed3e10e7f77c03bae65b9b15abc"
+            },
+            "42": {
+              "s2_checkpoint_sha256": "dd78581be9beffbeb23c0be1ec5a15d381b1dc7faa1febd442834b80911586b7",
+              "archive_manifest_sha256": "38d7c89cef296fe076a5aba686c4b81261bf249a45a8adc03aecfc056f8f5c78"
+            },
+            "43": {
+              "s2_checkpoint_sha256": "9c6522acb23d7f6009c0c00a9a8d6ff89f8be060dcad57ced360db6b8ebc5d75",
+              "archive_manifest_sha256": "7008303db5d736025cebbf2d70c43498e654a98e1bc4312e4e74d4c41268007b"
+            },
+            "44": {
+              "s2_checkpoint_sha256": "06cebcabf44276d4acc833436c752f3e58e3fd84e3546d22bba9268881a48830",
+              "archive_manifest_sha256": "86f0c1f4861acc1932cff6ca9793eac339ad16fbb93ea1d158f9bb30fd8fefcf"
+            },
+            "45": {
+              "s2_checkpoint_sha256": "299852dee6d2a59dfb3642d7b2df3b0e76613bce94660430270b86b571077df8",
+              "archive_manifest_sha256": "aa832841f55f33102a78ca4d6afce213db08d0a28b4217aaa591a32117cec1de"
+            },
+            "46": {
+              "s2_checkpoint_sha256": "c9f36de5d54fc9a8d350a3f0d2f0504a810722383f5e2ac5b43d5a00d7e270c0",
+              "archive_manifest_sha256": "1669a44ca88d1181f8b4aa1e89b3f2f552b9b82d3e67c9b7c67b197101cc2717"
+            },
+            "47": {
+              "s2_checkpoint_sha256": "c862dcc2abeff526ab2a7def445e2cc0b7fc9cb18d814af9a4d6523c1818e65b",
+              "archive_manifest_sha256": "9f218849420445d8cf6646e262eb6e4b95f6b6f83b673cd4532a2374f980cd54"
+            },
+            "48": {
+              "s2_checkpoint_sha256": "674aca0acb00a6e8d280e3461518243590557c6f6ab609f5f822a1e953285eea",
+              "archive_manifest_sha256": "e827ae0c5d924c7207a1bc4eee4682b9fd53b8b4540ce4374c4125844dcb5935"
+            },
+            "49": {
+              "s2_checkpoint_sha256": "747a433fa4ed146bb6f53123fd305a8c76023ffc0dc30825a52b59842ad00370",
+              "archive_manifest_sha256": "02268f7e749777ef563989f67addfb5d5847c855c8fd9fa4a9154fb1c0eb17b6"
+            },
+            "50": {
+              "s2_checkpoint_sha256": "acf75bba5aa1d72baf2a32b64c6606ddf8914139a442f12140909db02bd81312",
+              "archive_manifest_sha256": "794d77813af05b32792d142bba1dc73c3585da8df162d04bd33824e4249fa3aa"
+            }
+          }
+        },
+        "validation_report": "<workspace>/local_validations/m1_group_final_2026-12/24120010_f4e9127/reports/m1_validation_24120010_1bcd8b6f472ed8b6.json",
+        "validation_sha256": "a013315d1ac66c3d9f19263f74b9e3156a223d6b227b58c53089a5b7d59330bd",
+        "coverage_sha256": "554c709eebe691160d08f8b2fdb72456b5de68661a35946a1c5bc56ef592789d"
       },
-      {
-        "member": "Nguyễn Văn Toàn",
-        "mssv": "24120232",
-        "range": "2502.08235 - 2502.13234",
-        "candidate_count": 5000
+      "checksum_status": "VERIFIED",
+      "assigned_positions": 5000,
+      "counts": {
+        "assigned": 5000,
+        "papers": 5000,
+        "reference_rows": 96717,
+        "existing": 5000,
+        "crawl_success": 4997,
+        "source_incomplete": 3,
+        "references_missing": 200,
+        "references_complete": 4787,
+        "references_not_found": 13,
+        "versions": 7873,
+        "venue_present": 2675,
+        "ref_dates": 96454,
+        "legacy_ref_ids": 4881
       },
-      {
-        "member": "Lê Thành Đạt",
-        "mssv": "24120035",
-        "range": "2507.16659 - 2507.21658",
-        "candidate_count": 5000
+      "metrics": {
+        "successful_papers": {
+          "value": 4997.0,
+          "numerator": 4997,
+          "denominator": 1,
+          "unit": "paper",
+          "base": "source found_source_complete và metadata complete"
+        },
+        "crawl_success_assigned": {
+          "value": 99.94,
+          "numerator": 4997,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "mọi vị trí ID được giao"
+        },
+        "crawl_success_observed_assignment": {
+          "value": 99.94,
+          "numerator": 4997,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "vị trí thuộc thành viên đã xác minh"
+        },
+        "crawl_success_existing": {
+          "value": 99.94,
+          "numerator": 4997,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "bài tồn tại đã xác minh"
+        },
+        "average_archive_bytes": {
+          "value": null,
+          "numerator": null,
+          "denominator": null,
+          "unit": "byte/paper",
+          "base": "bài có archive; tổng bytes tải mọi phiên bản, kể cả no-TeX",
+          "reason": "Thiếu archive manifest; không xác minh được kích thước trước/sau lọc ảnh"
+        },
+        "average_kept_bytes": {
+          "value": null,
+          "numerator": null,
+          "denominator": null,
+          "unit": "byte/paper",
+          "base": "cùng tập bài có archive; tổng bytes giữ mọi phiên bản",
+          "reason": "Thiếu archive manifest; không xác minh được kích thước trước/sau lọc ảnh"
+        },
+        "average_archive_bytes_available": {
+          "value": null,
+          "numerator": null,
+          "denominator": null,
+          "unit": "byte/paper",
+          "base": "chỉ bài có archive và đủ phép đo archive_bytes",
+          "reason": "Thiếu archive manifest; không xác minh được kích thước trước/sau lọc ảnh"
+        },
+        "average_kept_bytes_available": {
+          "value": null,
+          "numerator": null,
+          "denominator": null,
+          "unit": "byte/paper",
+          "base": "chỉ bài có archive và đủ phép đo kept_bytes",
+          "reason": "Thiếu archive manifest; không xác minh được kích thước trước/sau lọc ảnh"
+        },
+        "archive_bytes_coverage": {
+          "value": null,
+          "numerator": null,
+          "denominator": null,
+          "unit": "percent",
+          "base": "bài có archive và đủ archive_bytes mọi phiên bản",
+          "reason": "Thiếu archive manifest; không xác minh được kích thước trước/sau lọc ảnh"
+        },
+        "kept_bytes_coverage": {
+          "value": null,
+          "numerator": null,
+          "denominator": null,
+          "unit": "percent",
+          "base": "bài có archive và đủ kept_bytes mọi phiên bản",
+          "reason": "Thiếu archive manifest; không xác minh được kích thước trước/sau lọc ảnh"
+        },
+        "average_s2_items": {
+          "value": null,
+          "numerator": null,
+          "denominator": 4787,
+          "unit": "item/paper",
+          "base": "bài tồn tại có references complete; số item thực, không dùng referenceCount"
+        },
+        "s2_item_count_coverage": {
+          "value": 0.0,
+          "numerator": 0,
+          "denominator": 4787,
+          "unit": "percent",
+          "base": "bài có references complete và report ghi số item thực"
+        },
+        "average_reference_rows": {
+          "value": 19.3434,
+          "numerator": 96717,
+          "denominator": 5000,
+          "unit": "row/paper",
+          "base": "mọi bài trong papers, gồm bài có 0 dòng references"
+        },
+        "references_complete_rate": {
+          "value": 95.74000000000001,
+          "numerator": 4787,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "bài tồn tại đã xác minh"
+        },
+        "references_not_found_rate": {
+          "value": 0.26,
+          "numerator": 13,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "bài tồn tại đã xác minh; không coi not_found là complete"
+        },
+        "venue_coverage": {
+          "value": 53.5,
+          "numerator": 2675,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "mọi dòng papers"
+        },
+        "ref_submission_date_coverage": {
+          "value": 99.72807262425427,
+          "numerator": 96454,
+          "denominator": 96717,
+          "unit": "percent",
+          "base": "mọi dòng references công bố"
+        },
+        "legacy_ref_arxiv_id_rate": {
+          "value": 5.0466825894103415,
+          "numerator": 4881,
+          "denominator": 96717,
+          "unit": "percent",
+          "base": "mọi dòng references công bố; đếm cạnh, không phải ID duy nhất"
+        }
       },
-      {
-        "member": "Trần Văn Tấn Khôi",
-        "mssv": "24120010",
-        "range": "2508.07872 - 2508.12871",
-        "candidate_count": 5000
+      "is_official": false,
+      "provisional": true,
+      "unavailable_metrics": {
+        "average_archive_bytes": "Thiếu archive manifest; không xác minh được kích thước trước/sau lọc ảnh",
+        "average_kept_bytes": "Thiếu archive manifest; không xác minh được kích thước trước/sau lọc ảnh",
+        "average_archive_bytes_available": "Thiếu archive manifest; không xác minh được kích thước trước/sau lọc ảnh",
+        "average_kept_bytes_available": "Thiếu archive manifest; không xác minh được kích thước trước/sau lọc ảnh",
+        "archive_bytes_coverage": "Thiếu archive manifest; không xác minh được kích thước trước/sau lọc ảnh",
+        "kept_bytes_coverage": "Thiếu archive manifest; không xác minh được kích thước trước/sau lọc ảnh"
       }
-    ]
+    },
+    "24120035": {
+      "status": "VALID",
+      "issues": [],
+      "provenance": {
+        "data_dir": "../local_validations/m1_group_final_2026-12/24120035/official/24120035/exports/3fc4cb656fb0bf2550968f0881b76ffd0969c95a6ec86874e5cf6a9658c53600/official",
+        "manifest_sha256": "ca8e36d711dcbc489420203ad7fa4daba2872fd0e759c06821d1a8aa8675d515",
+        "runtime": "54e13ad6ef806546e8c720341c5d502f3f306f35",
+        "is_official": true,
+        "provisional": false,
+        "official_dir": "../local_validations/m1_group_final_2026-12/24120035/official/24120035/exports/3fc4cb656fb0bf2550968f0881b76ffd0969c95a6ec86874e5cf6a9658c53600/official",
+        "code_commit": "54e13ad6ef806546e8c720341c5d502f3f306f35",
+        "evidence_fingerprint": "f22664a36aea0a3ad3f07cc7ddba351d2630933b8ff89c822acf54ad5426dd38",
+        "validation_report": "../local_validations/m1_group_final_2026-12/24120035/reports/m1_validation_24120035_3fc4cb656fb0bf25.json",
+        "validation_sha256": "4a92c053419932a232829e1ccecdcc33b6fb53496fc007005e5c49a305458b64",
+        "coverage_sha256": "6115e276c099eab2a1f284e2db32a9c5431e48ae364abf595647db0c17fd3a47"
+      },
+      "checksum_status": "VERIFIED",
+      "assigned_positions": 5000,
+      "counts": {
+        "assigned": 5000,
+        "papers": 5000,
+        "reference_rows": 92563,
+        "existing": 5000,
+        "crawl_success": 5000,
+        "source_incomplete": 0,
+        "references_missing": 0,
+        "references_complete": 4796,
+        "references_not_found": 204,
+        "papers_with_archive": 4999,
+        "archive_bytes": 28317073217,
+        "archive_bytes_papers": 4999,
+        "kept_bytes": 1654357772,
+        "kept_bytes_papers": 4999,
+        "versions": 7622,
+        "venue_present": 2751,
+        "ref_dates": 92327,
+        "legacy_ref_ids": 5323
+      },
+      "metrics": {
+        "successful_papers": {
+          "value": 5000.0,
+          "numerator": 5000,
+          "denominator": 1,
+          "unit": "paper",
+          "base": "source found_source_complete và metadata complete"
+        },
+        "crawl_success_assigned": {
+          "value": 100.0,
+          "numerator": 5000,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "mọi vị trí ID được giao"
+        },
+        "crawl_success_observed_assignment": {
+          "value": 100.0,
+          "numerator": 5000,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "vị trí thuộc thành viên đã xác minh"
+        },
+        "crawl_success_existing": {
+          "value": 100.0,
+          "numerator": 5000,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "bài tồn tại đã xác minh"
+        },
+        "average_archive_bytes": {
+          "value": 5664547.552910582,
+          "numerator": 28317073217,
+          "denominator": 4999,
+          "unit": "byte/paper",
+          "base": "bài có archive; tổng bytes tải mọi phiên bản, kể cả no-TeX"
+        },
+        "average_kept_bytes": {
+          "value": 330937.7419483897,
+          "numerator": 1654357772,
+          "denominator": 4999,
+          "unit": "byte/paper",
+          "base": "cùng tập bài có archive; tổng bytes giữ mọi phiên bản"
+        },
+        "average_archive_bytes_available": {
+          "value": 5664547.552910582,
+          "numerator": 28317073217,
+          "denominator": 4999,
+          "unit": "byte/paper",
+          "base": "chỉ bài có archive và đủ phép đo archive_bytes"
+        },
+        "average_kept_bytes_available": {
+          "value": 330937.7419483897,
+          "numerator": 1654357772,
+          "denominator": 4999,
+          "unit": "byte/paper",
+          "base": "chỉ bài có archive và đủ phép đo kept_bytes"
+        },
+        "archive_bytes_coverage": {
+          "value": 100.0,
+          "numerator": 4999,
+          "denominator": 4999,
+          "unit": "percent",
+          "base": "bài có archive và đủ archive_bytes mọi phiên bản"
+        },
+        "kept_bytes_coverage": {
+          "value": 100.0,
+          "numerator": 4999,
+          "denominator": 4999,
+          "unit": "percent",
+          "base": "bài có archive và đủ kept_bytes mọi phiên bản"
+        },
+        "average_s2_items": {
+          "value": null,
+          "numerator": null,
+          "denominator": 4796,
+          "unit": "item/paper",
+          "base": "bài tồn tại có references complete; số item thực, không dùng referenceCount"
+        },
+        "s2_item_count_coverage": {
+          "value": 0.0,
+          "numerator": 0,
+          "denominator": 4796,
+          "unit": "percent",
+          "base": "bài có references complete và report ghi số item thực"
+        },
+        "average_reference_rows": {
+          "value": 18.5126,
+          "numerator": 92563,
+          "denominator": 5000,
+          "unit": "row/paper",
+          "base": "mọi bài trong papers, gồm bài có 0 dòng references"
+        },
+        "references_complete_rate": {
+          "value": 95.92,
+          "numerator": 4796,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "bài tồn tại đã xác minh"
+        },
+        "references_not_found_rate": {
+          "value": 4.08,
+          "numerator": 204,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "bài tồn tại đã xác minh; không coi not_found là complete"
+        },
+        "venue_coverage": {
+          "value": 55.02,
+          "numerator": 2751,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "mọi dòng papers"
+        },
+        "ref_submission_date_coverage": {
+          "value": 99.74503851430917,
+          "numerator": 92327,
+          "denominator": 92563,
+          "unit": "percent",
+          "base": "mọi dòng references công bố"
+        },
+        "legacy_ref_arxiv_id_rate": {
+          "value": 5.750677916662165,
+          "numerator": 5323,
+          "denominator": 92563,
+          "unit": "percent",
+          "base": "mọi dòng references công bố; đếm cạnh, không phải ID duy nhất"
+        }
+      },
+      "is_official": true,
+      "provisional": false
+    },
+    "24120232": {
+      "status": "VALID",
+      "issues": [],
+      "provenance": {
+        "data_dir": "../local_validations/m1_group_final_2026-12/24120232/official/24120232/exports/32e381c2c37610191ca8bf2189b561ecca27f73217221671732088fd351b5fbb/official",
+        "manifest_sha256": "2854fa83b41b7c0e67479dd772206e231c26b1cdfaea8e10d6226250d75581ca",
+        "runtime": "54e13ad6ef806546e8c720341c5d502f3f306f35",
+        "is_official": true,
+        "provisional": false,
+        "official_dir": "../local_validations/m1_group_final_2026-12/24120232/official/24120232/exports/32e381c2c37610191ca8bf2189b561ecca27f73217221671732088fd351b5fbb/official",
+        "code_commit": "54e13ad6ef806546e8c720341c5d502f3f306f35",
+        "evidence_fingerprint": "67c63f96a45f6d3a9ef5cfc43b3f69823956b5088b0bfdd04f6dc8cc70eb4007",
+        "validation_report": "../local_validations/m1_group_final_2026-12/24120232/reports/m1_validation_24120232_32e381c2c3761019.json",
+        "validation_sha256": "7f9a09b1d9e2daa989f4de5ca96adac5a28c0e390d264c6608186244f4ad5661",
+        "coverage_sha256": "39b05b7c33caf148cc3473098384f9ccdba69cbd3cdc9dcc94f747c5b135fdb8"
+      },
+      "checksum_status": "VERIFIED",
+      "assigned_positions": 5000,
+      "counts": {
+        "assigned": 5000,
+        "papers": 5000,
+        "reference_rows": 93305,
+        "existing": 5000,
+        "crawl_success": 4999,
+        "source_incomplete": 1,
+        "references_missing": 0,
+        "references_complete": 4995,
+        "references_not_found": 5,
+        "papers_with_archive": 5000,
+        "archive_bytes": 36807684990,
+        "archive_bytes_papers": 5000,
+        "kept_bytes": 5473103542,
+        "kept_bytes_papers": 4999,
+        "versions": 8637,
+        "venue_present": 3136,
+        "ref_dates": 93046,
+        "legacy_ref_ids": 4614
+      },
+      "metrics": {
+        "successful_papers": {
+          "value": 4999.0,
+          "numerator": 4999,
+          "denominator": 1,
+          "unit": "paper",
+          "base": "source found_source_complete và metadata complete"
+        },
+        "crawl_success_assigned": {
+          "value": 99.98,
+          "numerator": 4999,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "mọi vị trí ID được giao"
+        },
+        "crawl_success_observed_assignment": {
+          "value": 99.98,
+          "numerator": 4999,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "vị trí thuộc thành viên đã xác minh"
+        },
+        "crawl_success_existing": {
+          "value": 99.98,
+          "numerator": 4999,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "bài tồn tại đã xác minh"
+        },
+        "average_archive_bytes": {
+          "value": 7361536.998,
+          "numerator": 36807684990,
+          "denominator": 5000,
+          "unit": "byte/paper",
+          "base": "bài có archive; tổng bytes tải mọi phiên bản, kể cả no-TeX"
+        },
+        "average_kept_bytes": {
+          "value": null,
+          "numerator": null,
+          "denominator": 5000,
+          "unit": "byte/paper",
+          "base": "cùng tập bài có archive; tổng bytes giữ mọi phiên bản"
+        },
+        "average_archive_bytes_available": {
+          "value": 7361536.998,
+          "numerator": 36807684990,
+          "denominator": 5000,
+          "unit": "byte/paper",
+          "base": "chỉ bài có archive và đủ phép đo archive_bytes"
+        },
+        "average_kept_bytes_available": {
+          "value": 1094839.676335267,
+          "numerator": 5473103542,
+          "denominator": 4999,
+          "unit": "byte/paper",
+          "base": "chỉ bài có archive và đủ phép đo kept_bytes"
+        },
+        "archive_bytes_coverage": {
+          "value": 100.0,
+          "numerator": 5000,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "bài có archive và đủ archive_bytes mọi phiên bản"
+        },
+        "kept_bytes_coverage": {
+          "value": 99.98,
+          "numerator": 4999,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "bài có archive và đủ kept_bytes mọi phiên bản"
+        },
+        "average_s2_items": {
+          "value": null,
+          "numerator": null,
+          "denominator": 4995,
+          "unit": "item/paper",
+          "base": "bài tồn tại có references complete; số item thực, không dùng referenceCount"
+        },
+        "s2_item_count_coverage": {
+          "value": 0.0,
+          "numerator": 0,
+          "denominator": 4995,
+          "unit": "percent",
+          "base": "bài có references complete và report ghi số item thực"
+        },
+        "average_reference_rows": {
+          "value": 18.661,
+          "numerator": 93305,
+          "denominator": 5000,
+          "unit": "row/paper",
+          "base": "mọi bài trong papers, gồm bài có 0 dòng references"
+        },
+        "references_complete_rate": {
+          "value": 99.9,
+          "numerator": 4995,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "bài tồn tại đã xác minh"
+        },
+        "references_not_found_rate": {
+          "value": 0.1,
+          "numerator": 5,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "bài tồn tại đã xác minh; không coi not_found là complete"
+        },
+        "venue_coverage": {
+          "value": 62.72,
+          "numerator": 3136,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "mọi dòng papers"
+        },
+        "ref_submission_date_coverage": {
+          "value": 99.72241573334763,
+          "numerator": 93046,
+          "denominator": 93305,
+          "unit": "percent",
+          "base": "mọi dòng references công bố"
+        },
+        "legacy_ref_arxiv_id_rate": {
+          "value": 4.945072611328439,
+          "numerator": 4614,
+          "denominator": 93305,
+          "unit": "percent",
+          "base": "mọi dòng references công bố; đếm cạnh, không phải ID duy nhất"
+        }
+      },
+      "is_official": true,
+      "provisional": false
+    },
+    "24120260": {
+      "status": "VALID",
+      "issues": [],
+      "provenance": {
+        "data_dir": "../local_validations/m1_group_final_2026-12/24120260/official/24120260/exports/5b755b46cdc4a42969b3fce161488c391869943ae0c7b23c2019350ad9922067/official",
+        "manifest_sha256": "eafaed9717314cec00645079d23d067469fe9ca5c9b08ae320184caf1f1d8b65",
+        "runtime": "54e13ad6ef806546e8c720341c5d502f3f306f35",
+        "is_official": true,
+        "provisional": false,
+        "official_dir": "../local_validations/m1_group_final_2026-12/24120260/official/24120260/exports/5b755b46cdc4a42969b3fce161488c391869943ae0c7b23c2019350ad9922067/official",
+        "code_commit": "54e13ad6ef806546e8c720341c5d502f3f306f35",
+        "evidence_fingerprint": "1f415bb05fcaa2c2a950340bf1bddf622f677b311aec5bfdeb2c9df537c7bd95",
+        "validation_report": "../local_validations/m1_group_final_2026-12/24120260/reports/m1_validation_24120260_5b755b46cdc4a429.json",
+        "validation_sha256": "17a4afb15e472c2479cc1642051c5eb8bef02d1910a19ac0be772e04b7704d05",
+        "coverage_sha256": "8fd3a2ad478edae7e233afc64ebcb676003668ddbf1df530b48a4c6d5bd2ded3"
+      },
+      "checksum_status": "VERIFIED",
+      "assigned_positions": 5000,
+      "counts": {
+        "assigned": 5000,
+        "papers": 5000,
+        "reference_rows": 76657,
+        "existing": 5000,
+        "crawl_success": 5000,
+        "source_incomplete": 0,
+        "references_missing": 0,
+        "references_complete": 4998,
+        "references_not_found": 2,
+        "papers_with_archive": 4997,
+        "archive_bytes": 34955060491,
+        "archive_bytes_papers": 4997,
+        "kept_bytes": 3126053015,
+        "kept_bytes_papers": 4997,
+        "versions": 8092,
+        "venue_present": 3111,
+        "ref_dates": 76441,
+        "legacy_ref_ids": 4332
+      },
+      "metrics": {
+        "successful_papers": {
+          "value": 5000.0,
+          "numerator": 5000,
+          "denominator": 1,
+          "unit": "paper",
+          "base": "source found_source_complete và metadata complete"
+        },
+        "crawl_success_assigned": {
+          "value": 100.0,
+          "numerator": 5000,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "mọi vị trí ID được giao"
+        },
+        "crawl_success_observed_assignment": {
+          "value": 100.0,
+          "numerator": 5000,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "vị trí thuộc thành viên đã xác minh"
+        },
+        "crawl_success_existing": {
+          "value": 100.0,
+          "numerator": 5000,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "bài tồn tại đã xác minh"
+        },
+        "average_archive_bytes": {
+          "value": 6995209.223734241,
+          "numerator": 34955060491,
+          "denominator": 4997,
+          "unit": "byte/paper",
+          "base": "bài có archive; tổng bytes tải mọi phiên bản, kể cả no-TeX"
+        },
+        "average_kept_bytes": {
+          "value": 625585.9545727436,
+          "numerator": 3126053015,
+          "denominator": 4997,
+          "unit": "byte/paper",
+          "base": "cùng tập bài có archive; tổng bytes giữ mọi phiên bản"
+        },
+        "average_archive_bytes_available": {
+          "value": 6995209.223734241,
+          "numerator": 34955060491,
+          "denominator": 4997,
+          "unit": "byte/paper",
+          "base": "chỉ bài có archive và đủ phép đo archive_bytes"
+        },
+        "average_kept_bytes_available": {
+          "value": 625585.9545727436,
+          "numerator": 3126053015,
+          "denominator": 4997,
+          "unit": "byte/paper",
+          "base": "chỉ bài có archive và đủ phép đo kept_bytes"
+        },
+        "archive_bytes_coverage": {
+          "value": 100.0,
+          "numerator": 4997,
+          "denominator": 4997,
+          "unit": "percent",
+          "base": "bài có archive và đủ archive_bytes mọi phiên bản"
+        },
+        "kept_bytes_coverage": {
+          "value": 100.0,
+          "numerator": 4997,
+          "denominator": 4997,
+          "unit": "percent",
+          "base": "bài có archive và đủ kept_bytes mọi phiên bản"
+        },
+        "average_s2_items": {
+          "value": null,
+          "numerator": null,
+          "denominator": 4998,
+          "unit": "item/paper",
+          "base": "bài tồn tại có references complete; số item thực, không dùng referenceCount"
+        },
+        "s2_item_count_coverage": {
+          "value": 0.0,
+          "numerator": 0,
+          "denominator": 4998,
+          "unit": "percent",
+          "base": "bài có references complete và report ghi số item thực"
+        },
+        "average_reference_rows": {
+          "value": 15.3314,
+          "numerator": 76657,
+          "denominator": 5000,
+          "unit": "row/paper",
+          "base": "mọi bài trong papers, gồm bài có 0 dòng references"
+        },
+        "references_complete_rate": {
+          "value": 99.96000000000001,
+          "numerator": 4998,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "bài tồn tại đã xác minh"
+        },
+        "references_not_found_rate": {
+          "value": 0.04,
+          "numerator": 2,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "bài tồn tại đã xác minh; không coi not_found là complete"
+        },
+        "venue_coverage": {
+          "value": 62.22,
+          "numerator": 3111,
+          "denominator": 5000,
+          "unit": "percent",
+          "base": "mọi dòng papers"
+        },
+        "ref_submission_date_coverage": {
+          "value": 99.7182253414561,
+          "numerator": 76441,
+          "denominator": 76657,
+          "unit": "percent",
+          "base": "mọi dòng references công bố"
+        },
+        "legacy_ref_arxiv_id_rate": {
+          "value": 5.65114731857495,
+          "numerator": 4332,
+          "denominator": 76657,
+          "unit": "percent",
+          "base": "mọi dòng references công bố; đếm cạnh, không phải ID duy nhất"
+        }
+      },
+      "is_official": true,
+      "provisional": false
+    }
   },
-  "crawling_outcomes": {
-    "valid_publications": null,
-    "total_versions": null,
-    "successful_tex_crawls": null,
-    "pdf_only_records": null,
-    "failed_crawls": null,
-    "overall_success_rate_percent": null,
-    "tex_coverage_percent": null
+  "group": {
+    "assigned_positions": 15000,
+    "valid_members": 3,
+    "counts": {
+      "assigned": 15000,
+      "papers": 15000,
+      "reference_rows": 262525,
+      "existing": 15000,
+      "crawl_success": 14999,
+      "source_incomplete": 1,
+      "references_missing": 0,
+      "references_complete": 14789,
+      "references_not_found": 211,
+      "papers_with_archive": 14996,
+      "archive_bytes": 100079818698,
+      "archive_bytes_papers": 14996,
+      "kept_bytes": 10253514329,
+      "kept_bytes_papers": 14995,
+      "versions": 24351,
+      "venue_present": 8998,
+      "ref_dates": 261814,
+      "legacy_ref_ids": 14269
+    },
+    "metrics": {
+      "successful_papers": {
+        "value": 14999.0,
+        "numerator": 14999,
+        "denominator": 1,
+        "unit": "paper",
+        "base": "source found_source_complete và metadata complete"
+      },
+      "crawl_success_assigned": {
+        "value": 99.99333333333334,
+        "numerator": 14999,
+        "denominator": 15000,
+        "unit": "percent",
+        "base": "mọi vị trí ID được giao"
+      },
+      "crawl_success_observed_assignment": {
+        "value": 99.99333333333334,
+        "numerator": 14999,
+        "denominator": 15000,
+        "unit": "percent",
+        "base": "vị trí thuộc thành viên đã xác minh"
+      },
+      "crawl_success_existing": {
+        "value": 99.99333333333334,
+        "numerator": 14999,
+        "denominator": 15000,
+        "unit": "percent",
+        "base": "bài tồn tại đã xác minh"
+      },
+      "average_archive_bytes": {
+        "value": 6673767.584555882,
+        "numerator": 100079818698,
+        "denominator": 14996,
+        "unit": "byte/paper",
+        "base": "bài có archive; tổng bytes tải mọi phiên bản, kể cả no-TeX"
+      },
+      "average_kept_bytes": {
+        "value": null,
+        "numerator": null,
+        "denominator": 14996,
+        "unit": "byte/paper",
+        "base": "cùng tập bài có archive; tổng bytes giữ mọi phiên bản"
+      },
+      "average_archive_bytes_available": {
+        "value": 6673767.584555882,
+        "numerator": 100079818698,
+        "denominator": 14996,
+        "unit": "byte/paper",
+        "base": "chỉ bài có archive và đủ phép đo archive_bytes"
+      },
+      "average_kept_bytes_available": {
+        "value": 683795.5537845949,
+        "numerator": 10253514329,
+        "denominator": 14995,
+        "unit": "byte/paper",
+        "base": "chỉ bài có archive và đủ phép đo kept_bytes"
+      },
+      "archive_bytes_coverage": {
+        "value": 100.0,
+        "numerator": 14996,
+        "denominator": 14996,
+        "unit": "percent",
+        "base": "bài có archive và đủ archive_bytes mọi phiên bản"
+      },
+      "kept_bytes_coverage": {
+        "value": 99.99333155508135,
+        "numerator": 14995,
+        "denominator": 14996,
+        "unit": "percent",
+        "base": "bài có archive và đủ kept_bytes mọi phiên bản"
+      },
+      "average_s2_items": {
+        "value": null,
+        "numerator": null,
+        "denominator": 14789,
+        "unit": "item/paper",
+        "base": "bài tồn tại có references complete; số item thực, không dùng referenceCount"
+      },
+      "s2_item_count_coverage": {
+        "value": 0.0,
+        "numerator": 0,
+        "denominator": 14789,
+        "unit": "percent",
+        "base": "bài có references complete và report ghi số item thực"
+      },
+      "average_reference_rows": {
+        "value": 17.501666666666665,
+        "numerator": 262525,
+        "denominator": 15000,
+        "unit": "row/paper",
+        "base": "mọi bài trong papers, gồm bài có 0 dòng references"
+      },
+      "references_complete_rate": {
+        "value": 98.59333333333333,
+        "numerator": 14789,
+        "denominator": 15000,
+        "unit": "percent",
+        "base": "bài tồn tại đã xác minh"
+      },
+      "references_not_found_rate": {
+        "value": 1.4066666666666667,
+        "numerator": 211,
+        "denominator": 15000,
+        "unit": "percent",
+        "base": "bài tồn tại đã xác minh; không coi not_found là complete"
+      },
+      "venue_coverage": {
+        "value": 59.986666666666665,
+        "numerator": 8998,
+        "denominator": 15000,
+        "unit": "percent",
+        "base": "mọi dòng papers"
+      },
+      "ref_submission_date_coverage": {
+        "value": 99.7291686506047,
+        "numerator": 261814,
+        "denominator": 262525,
+        "unit": "percent",
+        "base": "mọi dòng references công bố"
+      },
+      "legacy_ref_arxiv_id_rate": {
+        "value": 5.435291876964099,
+        "numerator": 14269,
+        "denominator": 262525,
+        "unit": "percent",
+        "base": "mọi dòng references công bố; đếm cạnh, không phải ID duy nhất"
+      }
+    },
+    "label": "3 thành viên chốt"
   },
-  "size_metrics": {
-    "avg_size_before_figure_removal_bytes": null,
-    "avg_size_after_figure_removal_bytes": null,
-    "reduction_percentage": null
-  },
-  "reference_metrics": {
-    "references_in_complete_lists": null,
-    "total_crawled_references": null,
-    "complete_reference_papers": null,
-    "avg_references_per_paper": null,
-    "avg_references_denominator_papers": null,
-    "avg_references_definition": "Tổng item references thô trong các danh sách hoàn tất chia cho số paper có danh sách references hoàn tất; gồm item không có arXiv ID.",
-    "references_with_arxiv_id": null,
-    "references_with_arxiv_id_percent": null,
-    "references_with_arxiv_id_denominator": null,
-    "s2_metadata_complete_records": null,
-    "s2_metadata_eligible_records": null,
-    "s2_metadata_success_rate_percent": null,
-    "s2_metadata_success_definition": "Item có title, authors, submission/publication date và Semantic Scholar paper ID không rỗng; arXiv ID không bắt buộc."
+  "notes": [
+    "Nhóm chỉ tổng hợp thành viên hợp lệ; phần thiếu chưa được đo, không nội suy.",
+    "Archive bytes là bytes tải về; kept bytes là bytes corpus sau lọc, không cùng mức nén.",
+    "PDF-only/no-TeX có archive vào mẫu số kích thước; chỉ dùng kept_bytes=0 khi report ghi 0.",
+    "Withdrawn HTTP 404 không có archive bị loại khỏi tổng bytes, không bị coi là phép đo thiếu.",
+    "Thiếu phép đo ở archive thực: trung bình toàn tập là null; *_available dùng tập đủ phép đo riêng.",
+    "Thiếu số item S2 thực trong report thì average_s2_items=null; không dùng số cạnh arXiv thay thế.",
+    "Phân phối kích thước là giá trị byte chính xác, cộng mọi phiên bản cho mỗi bài.",
+    "group chỉ gồm thành viên official runtime chốt; group_provisional cộng đủ 4 khi có dữ liệu. Khôi dùng working runtime cũ, giữ issues S2; kích thước thiếu archive manifest là null. INCOMPLETE chỉ việc chưa chốt official; is_placeholder chỉ việc thiếu dữ liệu thành viên."
+  ],
+  "group_provisional": {
+    "label": "4 thành viên (tạm)",
+    "status": "PROVISIONAL",
+    "assigned_positions": 20000,
+    "provisional": true,
+    "counts": {
+      "assigned": 20000,
+      "papers": 20000,
+      "reference_rows": 359242,
+      "existing": 20000,
+      "crawl_success": 19996,
+      "source_incomplete": 4,
+      "references_missing": 200,
+      "references_complete": 19576,
+      "references_not_found": 224,
+      "versions": 32224,
+      "venue_present": 11673,
+      "ref_dates": 358268,
+      "legacy_ref_ids": 19150,
+      "papers_with_archive": null,
+      "archive_bytes": null,
+      "archive_bytes_papers": null,
+      "kept_bytes": null,
+      "kept_bytes_papers": null,
+      "size_unmeasured_members": 1
+    },
+    "metrics": {
+      "successful_papers": {
+        "value": 19996.0,
+        "numerator": 19996,
+        "denominator": 1,
+        "unit": "paper",
+        "base": "source found_source_complete và metadata complete"
+      },
+      "crawl_success_assigned": {
+        "value": 99.98,
+        "numerator": 19996,
+        "denominator": 20000,
+        "unit": "percent",
+        "base": "mọi vị trí ID được giao"
+      },
+      "crawl_success_observed_assignment": {
+        "value": 99.98,
+        "numerator": 19996,
+        "denominator": 20000,
+        "unit": "percent",
+        "base": "vị trí thuộc thành viên đã xác minh"
+      },
+      "crawl_success_existing": {
+        "value": 99.98,
+        "numerator": 19996,
+        "denominator": 20000,
+        "unit": "percent",
+        "base": "bài tồn tại đã xác minh"
+      },
+      "average_archive_bytes": {
+        "value": null,
+        "numerator": null,
+        "denominator": null,
+        "unit": "byte/paper",
+        "base": "bài có archive; tổng bytes tải mọi phiên bản, kể cả no-TeX",
+        "reason": "Chưa đủ bằng chứng của cả 4 thành viên; xem tổng thành viên chốt"
+      },
+      "average_kept_bytes": {
+        "value": null,
+        "numerator": null,
+        "denominator": null,
+        "unit": "byte/paper",
+        "base": "cùng tập bài có archive; tổng bytes giữ mọi phiên bản",
+        "reason": "Chưa đủ bằng chứng của cả 4 thành viên; xem tổng thành viên chốt"
+      },
+      "average_archive_bytes_available": {
+        "value": null,
+        "numerator": null,
+        "denominator": null,
+        "unit": "byte/paper",
+        "base": "chỉ bài có archive và đủ phép đo archive_bytes",
+        "reason": "Chưa đủ bằng chứng của cả 4 thành viên; xem tổng thành viên chốt"
+      },
+      "average_kept_bytes_available": {
+        "value": null,
+        "numerator": null,
+        "denominator": null,
+        "unit": "byte/paper",
+        "base": "chỉ bài có archive và đủ phép đo kept_bytes",
+        "reason": "Chưa đủ bằng chứng của cả 4 thành viên; xem tổng thành viên chốt"
+      },
+      "archive_bytes_coverage": {
+        "value": null,
+        "numerator": null,
+        "denominator": null,
+        "unit": "percent",
+        "base": "bài có archive và đủ archive_bytes mọi phiên bản",
+        "reason": "Chưa đủ bằng chứng của cả 4 thành viên; xem tổng thành viên chốt"
+      },
+      "kept_bytes_coverage": {
+        "value": null,
+        "numerator": null,
+        "denominator": null,
+        "unit": "percent",
+        "base": "bài có archive và đủ kept_bytes mọi phiên bản",
+        "reason": "Chưa đủ bằng chứng của cả 4 thành viên; xem tổng thành viên chốt"
+      },
+      "average_s2_items": {
+        "value": null,
+        "numerator": null,
+        "denominator": 19576,
+        "unit": "item/paper",
+        "base": "bài tồn tại có references complete; số item thực, không dùng referenceCount"
+      },
+      "s2_item_count_coverage": {
+        "value": 0.0,
+        "numerator": 0,
+        "denominator": 19576,
+        "unit": "percent",
+        "base": "bài có references complete và report ghi số item thực"
+      },
+      "average_reference_rows": {
+        "value": 17.9621,
+        "numerator": 359242,
+        "denominator": 20000,
+        "unit": "row/paper",
+        "base": "mọi bài trong papers, gồm bài có 0 dòng references"
+      },
+      "references_complete_rate": {
+        "value": 97.88,
+        "numerator": 19576,
+        "denominator": 20000,
+        "unit": "percent",
+        "base": "bài tồn tại đã xác minh"
+      },
+      "references_not_found_rate": {
+        "value": 1.1199999999999999,
+        "numerator": 224,
+        "denominator": 20000,
+        "unit": "percent",
+        "base": "bài tồn tại đã xác minh; không coi not_found là complete"
+      },
+      "venue_coverage": {
+        "value": 58.365,
+        "numerator": 11673,
+        "denominator": 20000,
+        "unit": "percent",
+        "base": "mọi dòng papers"
+      },
+      "ref_submission_date_coverage": {
+        "value": 99.72887357268915,
+        "numerator": 358268,
+        "denominator": 359242,
+        "unit": "percent",
+        "base": "mọi dòng references công bố"
+      },
+      "legacy_ref_arxiv_id_rate": {
+        "value": 5.330668463041627,
+        "numerator": 19150,
+        "denominator": 359242,
+        "unit": "percent",
+        "base": "mọi dòng references công bố; đếm cạnh, không phải ID duy nhất"
+      }
+    },
+    "members_with_data": 4
   }
 }
