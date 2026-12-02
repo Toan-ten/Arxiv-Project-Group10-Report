@@ -31,12 +31,12 @@ Dữ liệu đầu ra của Giai đoạn 1 là đầu vào cho bước phân tí
 
 Nhóm 10 gồm bốn thành viên. Phạm vi nghiên cứu thực nghiệm của đề tài bao gồm bốn khoảng số hiệu arXiv liên tục, mỗi thành viên phụ trách theo dõi 5.000 số hiệu, tổng quy mô khảo sát đạt 20.000 vị trí ID ứng viên:
 
-| **Thành viên** | **MSSV** | **Khoảng arXiv ID** | **Số vị trí ID** | **Nhiệm vụ chính** |
-| :--- | :--- | :--- | :--- | :--- |
-| Trương Tuấn Anh | 24120260 | từ 2501.02642 đến 2501.07641 | 5.000 | Kiến trúc báo cáo Jupyter Book, trực quan hóa dữ liệu và tích hợp đường ống đánh giá |
-| Nguyễn Văn Toàn | 24120232 | từ 2502.08235 đến 2502.13234 | 5.000 | Quản lý dải ID, hợp đồng lưu trữ M1, HTTP client, trích xuất nguồn TeX, Semantic Scholar client và Batch/Benchmark Runner |
-| Lê Thành Đạt | 24120035 | từ 2507.16659 đến 2507.21658 | 5.000 | Thiết kế tập mẫu tất định (`pilot_10`, `pilot_500`) và bộ đo tài nguyên nền tảng (`benchmark.py`) |
-| Trần Văn Tấn Khôi | 24120010 | từ 2508.07872 đến 2508.12871 | 5.000 | Kiểm thử quy trình thu thập thực nghiệm, vận hành phiên đo trên Google Colab và kiểm toán dữ liệu |
+| **Thành viên** | **Khoảng arXiv ID** | **Số vị trí ID** | **Nhiệm vụ chính** |
+| :--- | :--- | :--- | :--- |
+| Trương Tuấn Anh | từ 2501.02642 đến 2501.07641 | 5.000 | Kiến trúc báo cáo Jupyter Book, trực quan hóa dữ liệu và tích hợp đường ống đánh giá |
+| Nguyễn Văn Toàn | từ 2502.08235 đến 2502.13234 | 5.000 | Quản lý dải ID, hợp đồng lưu trữ M1, HTTP client, trích xuất nguồn TeX, Semantic Scholar client và Batch/Benchmark Runner |
+| Lê Thành Đạt | từ 2507.16659 đến 2507.21658 | 5.000 | Thiết kế tập mẫu tất định (`pilot_10`, `pilot_500`) và bộ đo tài nguyên nền tảng (`benchmark.py`) |
+| Trần Văn Tấn Khôi | từ 2508.07872 đến 2508.12871 | 5.000 | Kiểm thử quy trình thu thập thực nghiệm, vận hành phiên đo trên Google Colab và kiểm toán dữ liệu |
 
 Con số 20.000 là số vị trí cần kiểm tra trên arXiv, không phân biệt chuyên ngành, và không phải số bài báo chắc chắn tồn tại. Trên thực tế, một số vị trí chưa được cấp phát hoặc bài báo đã bị rút. Mỗi bài báo tồn tại lại có thể có nhiều phiên bản. Do đó, số vị trí ID ứng viên, số bài báo hợp lệ và tổng số phiên bản là ba số đo khác nhau.
 
@@ -45,13 +45,14 @@ Con số 20.000 là số vị trí cần kiểm tra trên arXiv, không phân bi
 Báo cáo gồm hai phần nội dung và một phụ lục:
 
 Phần 1: Giai đoạn 1, Thu thập dữ liệu
-- 01. Tổng quan và phạm vi thu thập: Quy định về 20.000 vị trí ID, cấu trúc thư mục làm việc, và lược đồ hai bảng `papers`, `references`.
-- 02. Khám phá bài báo và danh sách phiên bản: So sánh các phương thức tiếp cận, bóc tách Atom XML qua thư viện chuẩn và cách xác định mọi phiên bản.
-- 03. Thu thập và trích xuất mã nguồn LaTeX: Tải gói nguồn từ `export.arxiv.org`, nhận diện đa định dạng, lọc tệp ảnh và các lớp kiểm soát an toàn tệp.
-- 04. Thu thập tài liệu tham khảo: Giao tiếp qua Semantic Scholar Graph API, lọc số hiệu arXiv và xử lý định danh cũ.
-- 05. Khả năng chịu lỗi và kiên cố lưu trữ: Kiểm soát tốc độ bằng đồng hồ đơn điệu, giải thuật backoff hàm mũ kèm jitter, dừng khẩn cấp và mô hình điểm kiểm soát ba tầng.
-- 06. Thống kê dữ liệu: Bảng và biểu đồ về phân bố phiên bản, độ phủ TeX, độ giảm dung lượng khi lọc ảnh, và tỷ lệ trích dẫn có arXiv ID.
-- 07. Đánh giá hiệu năng: Thời gian chạy, bóc tách thời gian mạng so với tính toán CPU, phương pháp ghép nối nhiều phiên Colab, mức RAM và dung lượng đĩa.
+- 01. Tổng quan và phạm vi thu thập: Quy trình 5 pha trên runtime chốt `54e13ad`, phạm vi 20.000 vị trí ID, cấu trúc lưu trữ `contract_version = 2` và lược đồ hai bảng `papers`, `references` (`m1-tables-v3`).
+- 02. Khám phá bài báo và danh sách phiên bản: So sánh các phương thức tiếp cận, khảo sát thực nghiệm 100 ID, bóc tách Atom XML lô 20 và xác định mọi phiên bản.
+- 03. Thu thập và trích xuất mã nguồn LaTeX: Tải gói nguồn từ `export.arxiv.org/src/`, nhận diện đa định dạng (`zip-signature-v1`, `html-submission-v1`), lọc ảnh, ngoại lệ `bbl-exception-v1`, bản ghi rỗng/404 và chính sách `source-extract-v2`.
+- 04. Thu thập tài liệu tham khảo: Chiến lược `batch_m1` trên Semantic Scholar Graph API kèm fallback phân trang, xác minh danh tính (`s2_merged_arxiv_record_v1`, `s2_foreign_arxiv_record_v1`, `s2_other_arxiv_record_v1`), quy ước `ref_submission_date` và cổng xuất chính thức.
+- 05. Khả năng chịu lỗi và kiên cố lưu trữ: Phân loại lỗi, bộ điều tiết đơn điệu, backoff tỷ lệ vàng/hàm mũ, `auto_resume_429`, phục hồi đa tầng kèm kiểm tra SHA-256 và chính sách mở lại một lần.
+- 08. Tham số và cơ chế đã chọn: Cấu hình tham số vận hành M1, giới hạn an toàn, cơ chế điều tiết mạng và phục hồi phiên.
+- 06. Thống kê dữ liệu: Năm chỉ số theo đề bài theo từng thành viên và toàn nhóm (kèm tử số, mẫu số, đơn vị) cùng các biểu đồ phân bố phiên bản, dung lượng và nguồn trích dẫn.
+- 07. Đánh giá hiệu năng: Kết quả đo theo phiên và tổng hợp toàn nhóm trên Google Colab CPU, bao gồm thời gian chờ retry/delay, RAM và dung lượng đĩa.
 
 Phần 2: Giai đoạn 2, Phân tích cú pháp và chuẩn hóa
 - 01. Tổng quan và cấu trúc dữ liệu: Mục tiêu cấu trúc hóa, cơ chế kho lưu trữ chung, và lược đồ ba bảng `elements`, `hierarchy`, `bibtex`.
@@ -60,7 +61,7 @@ Phần 2: Giai đoạn 2, Phân tích cú pháp và chuẩn hóa
 - 04. Đánh giá hiệu năng bộ phân tích cú pháp: Thời gian phân tích mỗi bài báo và mức dùng tài nguyên máy tính.
 
 Phần cuối:
-- Phụ lục: Hướng dẫn chạy lại thí nghiệm trên Colab CPU, cấu hình môi trường, và danh mục tài liệu tham khảo.
+- Phụ lục: Hướng dẫn chạy lại quy trình thu thập trên Colab CPU, cấu hình môi trường, và danh mục tài liệu tham khảo.
 
 ## 5. Liên kết tài nguyên dự án
 

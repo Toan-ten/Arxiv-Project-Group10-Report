@@ -1,47 +1,77 @@
 # Khả năng chịu lỗi và tính kiên cố lưu trữ
 
-## 1. Kiểm soát tốc độ truy cập bằng đồng hồ đơn điệu
+## 1. Phân loại lỗi trong quá trình thu thập
 
-Quy định sử dụng tài nguyên của arXiv [@arxiv-api-tou] yêu cầu duy trì khoảng nghỉ tối thiểu 3,0 giây giữa hai yêu cầu liên tiếp và chỉ thiết lập một kết nối duy nhất tại một thời điểm. Việc vi phạm quy định này sẽ dẫn đến việc máy chủ từ chối phục vụ và khóa địa chỉ IP truy cập.
+Để xử lý đúng từng tình huống lỗi khi thu thập hàng chục nghìn phiên bản và trích dẫn (Q&A câu 11), hệ thống phân tách rõ các mã trạng thái thay vì gộp chung thành một trạng thái thất bại:
 
-Nhóm cài đặt cơ chế kiểm soát tốc độ nghiêm ngặt bằng thư viện chuẩn:
-- Đồng hồ đơn điệu: Hệ thống sử dụng hàm `time.monotonic()` thay cho đồng hồ thời gian thực `time.time()`. Đồng hồ đơn điệu luôn tăng tuyến tính và không bị trôi lệch khi hệ điều hành đồng bộ thời gian mạng qua giao thức NTP, đảm bảo khoảng cách giữa các yêu cầu luôn chính xác.
-- Khóa tiểu trình: Toàn bộ các yêu cầu gửi đến arXiv đều đi qua một khối khóa `threading.Lock()`. Mọi tiến trình hoặc tiểu trình muốn phát yêu cầu đều phải kiểm tra và cập nhật biến mốc thời gian `_next_request_at`.
-- Chặn tự động chuyển hướng: Bộ điều phối sử dụng lớp `_NoRedirect` để vô hiệu hóa tính năng tự động chuyển hướng HTTP của thư viện mạng. Nếu máy chủ phản hồi mã chuyển hướng HTTP 301 hoặc 302, yêu cầu kế tiếp không được gửi đi tức thì mà phải trải qua đúng chu kỳ chờ 3,0 giây.
+| **Nhóm lỗi / trạng thái** | **Phạm vi áp dụng** | **Ý nghĩa và cách xử lý** |
+| :--- | :--- | :--- |
+| `not_found` | arXiv discovery, S2 | arXiv trả Atom XML HTTP 200 rỗng `<entry>`, hoặc S2 trả `null`/404. Là trạng thái kết thúc hợp lệ, không phải lỗi mạng. |
+| `rate_limited` | arXiv, S2 | Máy chủ trả HTTP 429; kích hoạt backoff, tôn trọng `Retry-After`, hết lượt thử thì dừng theo chính sách `http_policy`. |
+| `server_error` | arXiv, S2 | Lỗi máy chủ HTTP 5xx (500–599); thuộc diện thử lại hữu hạn. |
+| `http_error` / `http_error_404_unverified` | arXiv, S2 | HTTP 4xx khác (403 dừng khẩn cấp không retry; 404 ở `/src/` đi qua `verify_withdrawal`, nếu không xác minh được rút bài thì giữ `http_error_404_unverified`). |
+| `timeout`, `dns_error`, `tls_error`, `connection_error` | arXiv, S2 | Lỗi hạ tầng mạng; tất cả trừ `tls_error` được phép thử lại hữu hạn. |
+| `invalid_response` | arXiv, S2, Source | Content-Type không phải Atom/XML, HTML/XML không nén ở `/src/`, JSON sai cấu trúc, vượt giới hạn kích thước phản hồi hoặc chứa secret. |
+| `arxiv_identity_mismatch` / `identity_conflict` | S2 | Phản hồi S2 không có hoặc sai lệch `externalIds.ArXiv`; tách lô cô lập ID hoặc phân loại `s2_foreign_arxiv_record_v1` / `s2_other_arxiv_record_v1`. |
+| `archive_error`, `unsafe_archive`, `size_limit`, `unsupported_source` | Source extraction | Lỗi định dạng nén, vi phạm an toàn đường dẫn/link, vượt 100 MiB tải / 1 GiB giải nén / 10.000 tệp, hoặc định dạng không nhận diện được. |
+| `storage_error` / `validation_failed` | Lưu trữ & kiểm định | Lỗi I/O đĩa hoặc sai lệch SHA-256 khi kiểm tra tính toàn vẹn. |
 
-## 2. Giải thuật thử lại với Backoff hàm mũ và Jitter
+## 2. Kiểm soát tốc độ, thuật toán thử lại, backoff và cooldown
 
-Trong môi trường thu thập dữ liệu phân tán trên mạng Internet, các lỗi ngắt quãng đường truyền, độ trễ mạng và quá tải máy chủ là hiện tượng thường xuyên xảy ra.
+### Bộ điều tiết tốc độ đơn điệu và chặn redirect
 
-Hệ thống phân loại và xử lý lỗi mạng theo quy trình:
-- Nhận diện lỗi có thể thử lại: Bao gồm các lỗi hết thời gian chờ, lỗi mất kết nối tạm thời, mã lỗi quá tải HTTP 429 và các mã lỗi máy chủ nội bộ từ HTTP 500 đến 599.
-- Giải thuật Backoff hàm mũ: Khi gặp lỗi có thể thử lại, thời gian chờ trước lần thử tiếp theo được tính toán theo công thức:
-  $$\text{backoff} = \min\left(3,0 \times 2^{\min(\text{attempt}-1,\, 5)},\, 60,0\right) + \text{jitter}$$
-  trong đó $\text{jitter}$ là một giá trị số thực ngẫu nhiên được lấy mẫu phân bố đều trong khoảng từ 0,0 đến 1,0 giây. Yếu tố ngẫu nhiên này giúp phân tán lưu lượng và ngăn chặn hiện tượng nhiều tiến trình cùng đồng loạt thử lại tại cùng một thời điểm.
-- Ưu tiên chỉ dẫn tiêu đề Retry-After: Nếu phản hồi từ máy chủ gửi kèm tiêu đề `Retry-After`, hệ thống phân tích giá trị này (hỗ trợ cả định dạng số nguyên giây và định dạng ngày tháng chuẩn RFC 2822 HTTP-date). Thời gian chờ thực tế sẽ lấy giá trị lớn nhất giữa thời gian tính toán của thuật toán và yêu cầu từ máy chủ.
+Quy định sử dụng tài nguyên của arXiv [@arxiv-api-tou] yêu cầu duy trì khoảng nghỉ tối thiểu 3,0 giây giữa hai yêu cầu liên tiếp và chỉ thiết lập một kết nối tại một thời điểm. Toàn bộ client arXiv (`src.arxiv_client`) và Semantic Scholar (`src.semantic_scholar`) dùng chung kiến trúc an toàn:
+- **Đồng hồ đơn điệu (`time.monotonic()`):** Đo khoảng cách thời gian độc lập với thay đổi đồng hồ hệ thống (NTP).
+- **Khóa đồng bộ (`threading.Lock()`):** Mọi yêu cầu đi qua vùng khóa tuần tự; mốc `_next_request_at` cập nhật sau khi nhận xong phản hồi (phù hợp khuyến nghị Q&A).
+- **Chặn chuyển hướng tự động (`_NoRedirect`):** Vô hiệu hóa tự động theo HTTP 301/302 để không phát yêu cầu vượt tốc độ quy định và không làm rò rỉ `x-api-key` sang miền khác.
 
-## 3. Chính sách dừng khẩn cấp bảo vệ địa chỉ IP
+### Chính sách thử lại và backoff ở từng pha
 
-Nhằm bảo vệ an toàn cho dải địa chỉ IP của nhóm không bị đưa vào danh sách đen của máy chủ arXiv, hệ thống cài đặt chính sách dừng có kiểm soát trong `src.pipeline` và `src.batch`:
+1. **Pha arXiv (`src.arxiv_client` + `FastProductionRunner`):**
+   - Giãn cách nền `MIN_INTERVAL = 3,0` giây, thời gian chờ mỗi request `timeout = 30,0` giây.
+   - Khi chạy qua `FastProductionRunner` (được `run_m1_arxiv_member()` gọi), hệ thống bật `golden_ratio_backoff_policy(base_seconds=8.0, cap_seconds=60.0, wait_budget_seconds=300.0)` với tối đa `max_attempts = 6` lần thử:
+     $$\text{delay}_k = \max\left(\min\left(8{,}0 \times \varphi^{k-1},\; 60{,}0\right) + U(0,\, 1),\; \text{Retry-After},\; 3{,}0\right)$$
+     trong đó $\varphi = \frac{1 + \sqrt{5}}{2}$ là tỷ lệ vàng và $U(0, 1)$ là jitter đều tránh xung đột đồng thời. (Ở lớp client nền khi không kích hoạt policy tỷ lệ vàng, công thức mặc định là $\min(3{,}0 \times 2^{\min(k-1,\, 5)}, 60{,}0) + U(0, 1)$).
+   - Nếu `Retry-After` (hỗ trợ cả số giây nguyên và HTTP-date RFC 2822) hoặc tổng thời gian chờ vượt quá ngân sách `wait_budget_seconds = 300,0` giây, vòng thử lại dừng ngay và trả về trạng thái lỗi để bảo vệ phiên.
 
-- Dừng theo chính sách HTTP (`http_policy`): Khi máy chủ trả về mã lỗi HTTP 403 hoặc HTTP 429 sau khi đã hết số lần thử (`max_attempts`), đường ống không gửi tiếp yêu cầu cho các phiên bản hoặc bài báo kế tiếp. Thay vì làm sập chương trình, hàm `run_selected()` lưu kết quả và trạng thái lỗi hiện tại (`http_error` cho 403, `rate_limited` cho 429) vào điểm kiểm soát qua `CorpusStorage`, sau đó kết thúc êm đẹp và trả về báo cáo tổng hợp với cờ `stopped = True` kèm chi tiết `stop_reason` (gồm giai đoạn gặp lỗi, mã HTTP, MSSV, số hiệu bài báo, phiên bản và trạng thái `checkpoint_saved = True`). Ở tầng điều phối lô, `BatchRunner` ghi nhận trạng thái phiên chạy là `stopped` vào nhật ký bền vững.
-- Dừng do lỗi lưu trữ nghiêm trọng (`PipelineStopped`): Ngoại lệ `PipelineStopped` chỉ được kích hoạt khi xảy ra lỗi đọc/ghi I/O trên hệ thống tệp khi lưu JSON, khi bộ tải nguồn báo `storage_error`, hoặc khi phát sinh ngoại lệ hệ thống bất thường, giúp bảo vệ dữ liệu đã thu thập không bị ghi đè sai lệch.
+2. **Pha Semantic Scholar (`src.m1_phase_modules.s2_phase` + `RateLimiter`):**
+   - Khi chạy có `SEMANTIC_SCHOLAR_API_KEY`, một `RateLimiter` dùng chung cho suốt phiên với `min_interval = 1,0` giây (không giới hạn cửa sổ ẩn danh 100 req/300 s, vẫn giữ cơ chế cooldown từ `Retry-After`).
+   - Cấu hình mặc định của pha (`S2_DEFAULTS`): `timeout = 30,0` giây, `max_attempts = 8`, `backoff_base = 3,0` giây, `backoff_cap = 60,0` giây, ngân sách chờ thử lại `max_retry_wait = 600,0` giây:
+     $$\text{delay}_k = \max\left(\min\left(3{,}0 \times 2^{k-1} + U(0,\, 1),\; 60{,}0\right),\; \text{Retry-After}\right)$$
+   - Nếu vẫn gặp HTTP 429 hoặc 403 sau lần thử cuối, các phần tử chưa gửi trong lô được đánh dấu `not_attempted_after_http_policy` / `not_attempted_after_rate_limit` và pha dừng có kiểm soát.
 
-Chính sách phân tách này ngăn ngừa việc một lỗi cấu hình hoặc giới hạn tần suất vô tình gửi hàng ngàn yêu cầu lỗi lên máy chủ trong thời gian ngắn. Khi muốn tiếp tục lô thu thập sau khi đã kiểm tra nguyên nhân từ nhật ký, người vận hành phải chủ động kích hoạt cờ xác nhận `resume = True`.
+### Tự tiếp tục có giới hạn sau HTTP 429 (`auto_resume_429`)
 
-## 4. Cơ chế ghi tệp an toàn bảo toàn tính toàn vẹn dữ liệu
+Trong cả `run_m1_arxiv_member()` (cho nhánh `discovery`) và `run_m1_s2_member()` (cho `s2_metadata` và `s2_references`), sổ tay Colab kích hoạt `auto_resume_429 = True` với giới hạn chặt chẽ:
+- Tối đa **1 lần tự tiếp tục mỗi lô** (`max_per_cohort = 1`) và **2 lần mỗi phiên** (`max_per_session = 2`).
+- Thời gian nghỉ cooldown ngẫu nhiên từ **300 đến 600 giây** (5–10 phút), tự động kéo dài nếu máy chủ yêu cầu `Retry-After` lớn hơn, và chỉ thực thi khi ngân sách phiên còn đủ (gồm cooldown + ngân sách thử lại + biên an toàn 30 giây).
+- Chỉ được phép tự tiếp tục sau khi đã xác minh checkpoint bền vững trên đĩa; toàn bộ thời gian chờ được ghi vào quan sát `arxiv_retry_wait` / `s2_retry_wait` và **tính đầy đủ vào thời gian chạy** theo đúng Q&A câu 13.
+- **Tuyệt đối không tự tiếp tục** khi gặp HTTP 403, lỗi xác thực Kaggle, lỗi hỏng checkpoint hay lỗi kiểm định toàn vẹn.
 
-Quá trình thu thập 20.000 bài báo kéo dài nhiều giờ và có nguy cơ bị gián đoạn do sự cố mất điện, hết hạn phiên tính toán hoặc ngắt tiến trình từ người dùng. Để bảo đảm dữ liệu trên đĩa không bị hư hỏng:
+## 3. Thu thập nhiều lượt qua nhiều phiên và ghi tệp an toàn (Q&A câu 11, 15)
 
-- Ghi tệp an toàn chống sự cố: Mọi tệp dữ liệu JSON gồm `manifest.json`, `metadata.json` và `references.json` đều được ghi bằng cơ chế ghi an toàn. Dữ liệu được ghi trước vào một tệp tạm mang đuôi `.tmp` nằm cùng thư mục, sau đó gọi phương thức `flush()` và lệnh đồng bộ phần cứng `os.fsync()`. Khi dữ liệu đã nằm an toàn trên phiến đĩa vật lý, hệ thống dùng hàm `os.replace()` để đổi tên tệp tạm đè lên tệp chính thức. Thao tác đổi tên này được hệ điều hành xử lý trọn vẹn trong một bước duy nhất, loại bỏ hoàn toàn nguy cơ tệp bị ghi dở dang khi xảy ra sự cố dừng tiến trình đột ngột.
-- Khóa an toàn thư mục: Hệ thống từ chối ghi đè lên các thư mục phiên bản đã có sẵn tệp mã nguồn để bảo toàn tính toàn vẹn của dữ liệu đã tải trước đó.
+Theo Q&A câu 11 và câu 15, hệ thống được thiết kế để có thể chạy thu thập lặp lại qua nhiều phiên Colab (giới hạn 12 giờ/phiên) mà không làm sai lệch hoặc mất dữ liệu đã thu thập:
+- **Ghi tệp an toàn chống sự cố:** Mọi tệp JSON (`manifest.json`, `metadata.json`, `references.json`, các tệp checkpoint và báo cáo) đều được ghi qua `_atomic_json()`: ghi vào tệp `.tmp` cùng thư mục, gọi `flush()` và `os.fsync()`, sau đó đổi tên nguyên tử qua `os.replace()`.
+- **Khóa ghi theo thành viên (`_member_writer_lock`):** Tạo khóa tại `reports/phase_locks/<mssv>.lock` bao phủ cả phạm vi đầy đủ lẫn tập con của cùng thành viên, ngăn hai tiến trình/môi trường ghi đè đồng thời lên một kho dữ liệu.
+- **Tách biệt kho dữ liệu theo pha và theo phiên:** Mỗi lượt chạy tạo một `session_id` riêng trong `session_index.json`, `session_envelopes/` và `stage_observations/` kèm `runtime_commit` của lượt chạy đó (chiến dịch production trải qua nhiều phiên trên các runtime kế tiếp từ `f905c40` qua các lượt `resume`/mở lại chính sách cho đến `54e13ad`). Hiện `session_envelopes` chưa lưu trường `testbed` tường minh (môi trường Colab CPU được suy luận từ chốt chặn `1fe51d7`/`fce6abe` và đường dẫn `/content/drive/MyDrive/...`); đề xuất bổ sung trường `testbed` ở phiên bản runtime sau mà không áp dụng hồi tố. Khi khôi phục archive cohort từ Drive về ổ cục bộ, thao tác `restore_cohort` hỗ trợ rollback an toàn nếu bị ngắt giữa chừng.
 
-## 5. Mô hình điểm phục hồi ba tầng và cơ chế chạy lại nhiều phiên
+## 4. Điểm phục hồi đa tầng, xác minh SHA-256 và chính sách mở lại
 
-Để duy trì tiến độ thu thập xuyên suốt nhiều phiên làm việc trên Google Colab mà không phải tải lại từ đầu khi đứt mạng, hệ thống lưu điểm phục hồi ở ba tầng:
+### Cơ chế phục hồi và kiểm tra mã băm (Resume + Checksum)
 
-1. Tầng đợt chạy: Quản lý qua tệp nhật ký `batch.json` và các tệp vết `attempts/<id>.json`. Mỗi lần thực thi được cấp một mã định danh duy nhất, ghi nhận chính xác danh sách các số hiệu đã hoàn thành và số hiệu còn tồn đọng.
-2. Tầng bài báo: Quản lý qua tệp `manifest.json` trong từng thư mục ấn phẩm. Tệp này lưu trữ trạng thái tổng hợp của bài báo (`complete`, `complete_with_no_tex`, `partial`, `failed`).
-3. Tầng phiên bản: Quản lý qua bảng mã băm SHA256 của từng tệp mã nguồn `.tex` và `.bib` đã giải nén. Khi phục hồi phiên chạy, hệ thống đối chiếu lại mã băm trên đĩa để xác minh dữ liệu không bị sửa đổi ngoài ý muốn.
+Hệ thống duy trì trạng thái phục hồi ở ba cấp độ gắn với `selection_fingerprint` (SHA-256 của danh sách ID được giao):
 
-Nhờ mô hình ba tầng này, người vận hành có thể chạy lại tiến trình thu thập nhiều lần cho cùng một thư mục đích. Hệ thống sẽ tự động bỏ qua các bài báo và phiên bản đã hoàn thành hợp lệ, chỉ tập trung xử lý các phiên bản bị lỗi mạng tạm thời trong các lần chạy trước, từ đó nâng cao tỷ lệ thành công của toàn bộ tập dữ liệu mà không làm phát sinh lưu lượng mạng dư thừa.
+1. **Cấp pha và lô (`reports/phase_checkpoints/<fingerprint>/`):**
+   - `selection.json`, `starting_state.json`, `session_index.json` ghi nhận phạm vi ID, trạng thái rỗng/có dữ liệu lúc bắt đầu phiên (để phân biệt `cold` với `resume`) và lịch sử các phiên.
+   - `arxiv/cohort_NNNN.json` lưu vết chuẩn bị Kaggle (`kaggle_snapshot_sha256`, `kaggle_index_sha256`, `kaggle_session_id`), số bài hoàn tất và `archive_sha256` của gói `cohort_NNNN_corpus.tar.gz` (kèm tệp `.sha256` và `.manifest.json`).
+   - `s2/cohort_NNNN/checkpoint.json` và `papers/<folder_key>/{metadata,references,quality}.json` lưu tiến độ và mã băm đối chiếu S2.
+2. **Cấp bài báo (`manifest.json`):** Lưu trạng thái tổng thể và trạng thái từng thành phần (`discovery_status`, `version_status`, `metadata_status`, `references_status`).
+3. **Cấp phiên bản và tệp nguồn (`file_checksums`):** Lưu mã băm SHA-256 của từng tệp `.tex`, `.bib` (và `.bbl` giữ lại nếu có) cùng checksum của artifact BBL ngoài corpus.
+
+Khi chạy lại với `resume=True`, `CorpusStorage.resume()` và `restore_cohort()` kiểm tra đồng thời danh tính bài báo, trạng thái kết thúc, sự tồn tại tệp trên đĩa và mã băm SHA-256 trước khi cho phép `skip`. Các tệp không khớp checksum sẽ bị đánh dấu `validation_failed` để kiểm tra, **không tự động xóa hoặc ghi đè**.
+
+### Chính sách mở lại (`policy_reopen`) khi nâng cấp quy tắc
+
+Để tận dụng kết quả đã tải mà không phải crawl lại từ đầu khi bổ sung chính sách chốt M1, cơ chế `resume()` hỗ trợ mở lại có kiểm soát **đúng một lần**:
+- **Ở pha trích xuất nguồn arXiv (`CorpusStorage.resume()`):** Các phiên bản trước đây bị chặn tại `unsupported_source`, `size_limit`, `unsafe_archive` (trước `source-extract-v2`), `invalid_response` do HTML (trước `html-submission-v1`), hoặc `archive_error` *"File is not a zip file"* (trước `zip-signature-v1`) — với điều kiện chưa có thư mục `vN/` và chưa có danh sách `files` — được chuyển về `pending` một lần duy nhất để tải/trích xuất lại theo chính sách mới; toàn bộ lỗi cũ được bảo lưu trong mảng `policy_reopen_history`.
+- **Ở pha Semantic Scholar (`s2_phase`):** Các bản ghi từng dừng ở `arxiv_identity_mismatch` được đối soát lại tự động dưới ba quy tắc danh tính mới (`s2_merged_arxiv_record_v1`, `s2_foreign_arxiv_record_v1`, `s2_other_arxiv_record_v1`) và lưu vết lịch sử cũ trong `history`.

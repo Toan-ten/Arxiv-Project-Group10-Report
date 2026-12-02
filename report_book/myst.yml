@@ -16,9 +16,11 @@ project:
       children:
         - file: m1/01-overview.md
         - file: m1/02-discovery.md
+        - file: m1/02b-discovery-probe.ipynb
         - file: m1/03-source-extraction.md
         - file: m1/04-references.md
         - file: m1/05-resilience.md
+        - file: m1/08-parameters.ipynb
         - file: m1/06-statistics.ipynb
         - file: m1/07-benchmark.ipynb
     - title: "Giai đoạn 2: Phân tích cú pháp và chuẩn hóa"

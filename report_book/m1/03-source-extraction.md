@@ -2,47 +2,80 @@
 
 ## 1. Đối sánh các phương thức tải nguồn và lựa chọn điểm cuối
 
-Sau khi xác định danh sách các phiên bản từ `v1` đến `vN`, hệ thống cần tải gói mã nguồn của từng phiên bản. Đề bài giới thiệu ba phương thức tiếp cận nguồn tệp trên arXiv:
+Sau khi xác định danh sách các phiên bản từ `v1` đến `vN`, hệ thống tải gói mã nguồn của từng phiên bản riêng lẻ. Đề bài giới thiệu ba phương thức tiếp cận nguồn tệp trên arXiv:
 
 | **Phương thức** | **Giao diện truy cập** | **Công cụ / Điểm cuối** | **Đánh giá mức độ phù hợp với đồ án** |
 | :--- | :--- | :--- | :--- |
 | **Tải trực tiếp qua HTTP REST** [@arxiv-mimetypes] | Máy chủ phân phối chuyên dụng `export.arxiv.org` | `https://export.arxiv.org/src/{arxiv_id}v{N}` qua `urllib.request` | **Lựa chọn chính:** Hỗ trợ truy xuất chính xác từng phiên bản `v1..vN`, kiểm soát trực tiếp luồng byte, mã trạng thái HTTP và bộ điều tiết giãn cách 3,0 giây. |
-| **Công cụ dòng lệnh** [@arxiv-downloader] | Tiện ích CLI đóng gói sẵn | `arxiv-downloader <id> -s -d ./downloads` | **Không sử dụng:** Gói dòng lệnh bên ngoài khó tích hợp kiểm soát lỗi chi tiết, không hỗ trợ lọc tệp ảnh ngay trong bước giải nén tạm và khó đồng bộ với điểm kiểm soát `CorpusStorage`. |
-| **Kho lưu trữ đám mây hàng loạt** [@arxiv-s3-bulk] | Amazon S3 (`s3://arxiv/src/` trả phí theo yêu cầu) hoặc Google Cloud Storage (`gs://arxiv-dataset`) | `aws s3 cp` hoặc `s3cmd` theo các gói tháng `arXiv_src_YYMM_NNN.tar` | **Không phù hợp:** Dữ liệu đóng gói thành các tệp `.tar` dung lượng hàng TB chứa toàn bộ bài báo trong tháng kèm tệp ảnh, vượt quá giới hạn ổ đĩa 107,72 GB của máy ảo Google Colab. |
+| **Công cụ dòng lệnh** [@arxiv-downloader] | Tiện ích CLI đóng gói sẵn | `arxiv-downloader <id> -s -d ./downloads` | **Không sử dụng:** Khó tích hợp kiểm soát lỗi chi tiết, không lọc tệp ảnh trong luồng giải nén tạm và không đồng bộ bộ điều tiết tốc độ với `CorpusStorage`. |
+| **Kho lưu trữ đám mây hàng loạt** [@arxiv-s3-bulk; @arxiv-bulk-access] | Amazon S3 (`s3://arxiv/src/`, `requester-pays`) hoặc Google Cloud Storage (`gs://arxiv-dataset`) | `aws s3 cp` hoặc `s3cmd` theo gói tháng `arXiv_src_YYMM_NNN.tar` | **Không phù hợp:** Gói `.tar` hàng TB chứa toàn bộ bài báo kèm tệp ảnh, vượt quá giới hạn ổ đĩa 107,72 GB của máy ảo Google Colab và không bảo đảm trạng thái từng `vN` tức thời. |
 
-Vì vậy, module `src.arxiv_source` tải trực tiếp từng phiên bản qua điểm cuối chuyên dụng:
+Do đó, module `src.arxiv_source` tải trực tiếp từng phiên bản qua điểm cuối chuyên dụng:
 $$\text{https://export.arxiv.org/src/}\{arxiv\_id\}\text{v}\{N\}$$
 
-Hệ thống chỉ gửi yêu cầu tới máy chủ `export.arxiv.org` kèm tiêu đề `User-Agent` định danh nhóm, tuyệt đối không gọi vào tên miền giao diện người dùng `arxiv.org` để tránh kích hoạt hệ thống chặn tự động (HTTP 403) [@arxiv-mimetypes].
+Hệ thống chỉ gửi yêu cầu tới `export.arxiv.org` kèm tiêu đề `User-Agent` định danh nhóm, tuyệt đối không gọi vào tên miền giao diện người dùng `arxiv.org` để tránh kích hoạt chặn tự động (HTTP 403) [@arxiv-mimetypes].
 
-## 2. Nhận diện đa định dạng tệp nén nguồn
+## 2. Nhận diện đa định dạng và trích xuất từng phiên bản (`source-extract-v2`)
 
-Mặc dù phần lớn bài báo trên arXiv được nộp dưới dạng gói nén tar nén gzip (`.tar.gz`), thực tế dữ liệu chứa nhiều định dạng khác nhau. Thay vì giả định một định dạng duy nhất hoặc phụ thuộc vào tên tệp, hàm `extract_source()` kiểm tra nội dung byte thực tế (quét chữ ký tệp và 64 KiB đầu tiên) để nhận diện 5 dạng dữ liệu nguồn:
+Mặc dù phần lớn bài báo trên arXiv được nộp dưới dạng `.tar.gz`, dữ liệu thực tế bao gồm nhiều định dạng khác nhau. Thay vì suy đoán theo phần mở rộng tên tệp, hàm `extract_source()` kiểm tra trực tiếp chữ ký byte và khối 64 KiB đầu/cuối của luồng dữ liệu sau khi giải nén gzip (nếu có):
 
-1. Định dạng tar hoặc tar nén gzip (`.tar`, `.tar.gz`): Nhận diện và mở qua thư viện `tarfile` sau khi kiểm tra chữ ký nén.
-2. Định dạng ZIP: Nhận diện qua chữ ký `PK` và xác thực bằng `zipfile.is_zipfile()`.
-3. Mã nguồn TeX đơn nén gzip (`.gz` không phải tar): Giải nén luồng gzip đơn và kiểm tra dấu hiệu mã nguồn LaTeX trong 64 KiB đầu tiên, sau đó lưu thành tệp `main.tex`.
-4. Mã nguồn TeX đơn lẻ không nén: Nhận diện khi luồng byte không chứa ký tự null và xuất hiện các lệnh đặc trưng của LaTeX như `\documentclass`, `\documentstyle`, `\begin{document}`, `\section` hoặc `\bye`. Tệp đơn này được lưu thành `main.tex`.
-5. Bản ghi chỉ có PDF hoặc PostScript: Nhận diện qua chuỗi chữ ký `%PDF-` hoặc `%!PS-Adobe-` (xảy ra với khoảng 3% bài báo nộp trực tiếp bằng PDF [@arxiv-html-paper; @arxiv-whytex]). Hệ thống trả về danh sách tệp rỗng và ghi nhận trạng thái `no_tex_source`. Các định dạng nhị phân hoặc văn bản khác chưa nhận diện được sẽ nhận trạng thái `unsupported_source` thay vì tự suy diễn là không có TeX.
+1. **Định dạng ZIP (`zip-signature-v1`):** Kiểm tra chữ ký đầu tệp ZIP đầy đủ gồm `PK\x03\x04` (local file header), `PK\x05\x06` (end of central directory rỗng) hoặc `PK\x07\x08` (spanned archive), sau đó giải nén có chọn lọc qua `zipfile.ZipFile`. Trước quy tắc `zip-signature-v1`, việc chỉ kiểm tra hai byte `PK` khiến các gói `.tar` có tệp đầu tiên tên bắt đầu bằng `PK` (như tệp `PKS0605-085.bbl` trong `2502.11434v1`) bị nhận nhầm thành ZIP lỗi (`archive_error`: *"File is not a zip file"*).
+2. **Định dạng tar hoặc tar nén gzip (`.tar`, `.tar.gz`):** Mở qua `tarfile.open(..., mode="r:")` sau lớp kiểm tra gzip ở bước ngoài.
+3. **Bản ghi chỉ có PDF hoặc PostScript:** Nhận diện qua chữ ký `%PDF-` hoặc `%!PS-Adobe-` (khoảng 3% bài nộp trực tiếp bằng PDF [@arxiv-html-paper; @arxiv-whytex]). Hệ thống trả về danh sách tệp rỗng (`files = []`), ghi `removed_files = 1` và gắn trạng thái `no_tex_source`.
+4. **Bài nộp dạng HTML nén gzip (`html-submission-v1`):** Một số kỷ yếu hội nghị (ví dụ trang mục lục EPTCS `2507.18567v1`) được arXiv lưu dưới dạng `arXiv-<id>.html.gz` (`Content-Type: application/gzip`). Nếu payload đã giải nén gzip bắt đầu bằng `<!doctype html` hoặc `<html`, hệ thống xếp vào `no_tex_source` (không giữ tệp, `removed_files = 1`). Ngược lại, HTML/XML **không nén** (thường là trang lỗi của máy chủ) vẫn bị đánh dấu `invalid_response` (`"Received HTML/XML instead of source"`).
+5. **Mã nguồn TeX đơn lẻ (nén gzip hoặc không nén):** Nhận diện khi khối 64 KiB đầu không chứa byte null (`\x00`) và xuất hiện lệnh đặc trưng (`\documentclass`, `\documentstyle`, `\begin{document}`, `\bye`), **hoặc** khi khối 64 KiB cuối có dấu kết thúc Plain TeX (`\bye` hoặc `\end` đứng riêng trên dòng). Cơ chế kiểm tra phần cuối giúp không bỏ sót các bài Plain TeX dài mà phần đầu chỉ khai báo macro (như `2501.04189v1` và `2501.06045v1`). Tệp đơn được lưu thành `main.tex`.
 
-## 3. Lọc bỏ tệp hình ảnh trong quá trình trích xuất
+Các định dạng nhị phân hoặc văn bản không khớp 5 trường hợp trên nhận trạng thái `unsupported_source` thay vì tự suy diễn thành `no_tex_source`.
 
-Một gói nguồn đầy đủ của arXiv thường chứa mã nguồn LaTeX, tệp định dạng (`.cls`, `.sty`), tệp trích dẫn (`.bib`), cùng rất nhiều tệp hình ảnh minh họa (`.png`, `.jpg`, `.pdf`, `.eps`). Các tệp hình ảnh chiếm phần lớn dung lượng lưu trữ trên đĩa.
+## 3. Lọc tệp hình ảnh và chính sách tệp `.bbl` (`bbl-exception-v1`)
 
-Để tối ưu hóa không gian lưu trữ theo yêu cầu của đề tài:
-- Trích xuất có chọn lọc qua thư mục tạm (Staging Extraction): Hàm `download_source()` tải gói dữ liệu về tệp tạm theo từng khối (chunk) kèm giới hạn kích thước. Sau đó, `extract_source()` duyệt từng phần tử trong gói nén mà không dùng lệnh giải nén hàng loạt `extractall()`. Chỉ các tệp thường có phần mở rộng `.tex` và `.bib` mới được trích xuất vào thư mục tạm kiểm định rồi di chuyển sang thư mục đích `vN/` của kho dữ liệu. Toàn bộ tệp ảnh và tệp trung gian (`.bbl`, `.aux`, `.log`, `.sty`, `.cls`) bị loại bỏ ngay khi duyệt danh mục nén và không bao giờ đi vào `working_corpus/`.
-- Bảo toàn cấu trúc mã nguồn: Các tệp `.tex` và `.bib` được giữ nguyên vẹn từng byte và đường dẫn tương đối (relative paths), không làm phẳng cấu trúc thư mục con, không mã hóa lại và không chỉnh sửa nội dung. Các câu lệnh định nghĩa hình ảnh như môi trường `figure` và lệnh `\includegraphics` được bảo lưu nguyên vẹn để phục vụ việc nhận diện nút lá hình ảnh trên cây phân cấp ở Giai đoạn 2.
-- Phân định ranh giới xử lý BibTeX giữa hai giai đoạn: Trên arXiv, nhiều bài báo không đính kèm tệp `.bib` rời mà viết trực tiếp mục tài liệu tham khảo bằng lệnh `\bibitem` trong môi trường `thebibliography` của tệp `.tex`. Ở Giai đoạn 1, hệ thống giữ nguyên các tệp `.bib` (nếu có) và toàn bộ tệp `.tex`. Sang Giai đoạn 2, bộ phân tích cú pháp sẽ bóc tách các lệnh `\bibitem` này và chuyển đổi sang định dạng BibTeX chuẩn hóa.
+### Lọc ảnh trong quá trình trích xuất
 
-## 4. Các lớp kiểm soát an toàn tệp nén
+Để giảm dung lượng lưu trữ theo đúng yêu cầu đề bài, `extract_source()` giải nén có chọn lọc từng thành viên vào thư mục tạm (`TemporaryDirectory`) thay vì gọi `extractall()`:
+- Chỉ giữ lại các tệp có phần mở rộng thuộc tập `KEPT_SUFFIXES = {".tex", ".bib", ".bbl"}` (sau đó xét tiếp chính sách `.bbl`).
+- Toàn bộ tệp hình ảnh (`.png`, `.jpg`, `.pdf`, `.eps`, ...) và tệp trung gian biên dịch khác (`.aux`, `.log`, `.sty`, `.cls`, ...) bị bỏ qua ngay khi duyệt archive và cộng vào bộ đếm `removed_files`, không đi vào `working_corpus/`.
+- Các tệp `.tex` và `.bib` được giữ **nguyên vẹn từng byte** và bảo toàn cấu trúc đường dẫn tương đối (`relative paths`), giữ nguyên môi trường `figure` và lệnh `\includegraphics` trong mã LaTeX để phục vụ dựng cây tài liệu ở Giai đoạn 2.
 
-Nhằm đảm bảo an toàn cho môi trường máy chủ và hệ thống tệp cục bộ khi giải nén các tệp lưu trữ từ nguồn mở, hệ thống áp dụng các lớp kiểm tra an ninh nghiêm ngặt:
+### Xử lý ngoại lệ `.bbl` (`bbl-exception-v1`, Q&A câu 18)
 
-1. Chống tấn công duyệt đường dẫn: Từ chối giải nén mọi tệp có đường dẫn chứa dấu `..`, đường dẫn tuyệt đối hoặc các ký tự điều khiển bất thường.
-2. Chặn liên kết nguy hiểm và tệp thiết bị: Loại bỏ toàn bộ liên kết tượng trưng, liên kết cứng và các tên tệp thiết bị đặc thù trên Windows như `CON`, `PRN`, `AUX`, `NUL`, `COM1` đến `COM9`, `LPT1` đến `LPT9`.
-3. Giới hạn kích thước phòng chống bom nén:
-   - Giới hạn kích thước tải về tối đa không vượt quá 100 MiB cho mỗi phiên bản.
-   - Giới hạn tổng dung lượng sau giải nén không vượt quá 200 MiB.
-   - Giới hạn tổng số lượng tệp trong một gói nén không vượt quá 10.000 tệp.
+Trên arXiv, một số bài báo không đính kèm `.bib` và cũng không viết `\bibitem` trực tiếp trong `.tex`, mà chỉ cung cấp tệp `.bbl` đã biên dịch sẵn. Theo phản hồi giảng viên ở Q&A câu 18, module `src.bbl_handling.apply_bbl_source_policy()` xử lý từng phiên bản theo quy tắc ba nhánh:
 
-Nếu bất kỳ điều kiện an toàn nào bị vi phạm, hệ thống lập tức ngắt tiến trình giải nén của phiên bản đó, ghi nhận mã lỗi an ninh `unsafe_archive` hoặc `size_limit` vào tệp `manifest.json` và tiếp tục xử lý các ấn phẩm tiếp theo mà không gây treo tiến trình.
+1. **Đã có `.bib` hoặc `\bibitem` đang hoạt động:** Nếu phiên bản đã có tệp `.bib` hoặc có lệnh `\bibitem` nằm ngoài vùng chú thích TeX (`% ...`) trong `.tex`, tệp `.bbl` được loại khỏi corpus và lưu nguyên bản bytes cùng mã SHA-256 vào thư mục artifact bên ngoài corpus (`derived_bibliography/`).
+2. **Thiếu cả `.bib` lẫn `\bibitem`:** Hệ thống chạy bộ chuyển đổi cục bộ `convert_structured_bbl()` (giới hạn tệp 20 MiB, UTF-8, hỗ trợ cấu trúc BibLaTeX `\entry` / `\field` không dùng mạng):
+   - **Chuyển đổi thành công:** Lưu tệp `.bbl` gốc và tệp `.bib` dẫn xuất vào kho artifact ngoài corpus kèm index và SHA-256; loại `.bbl` khỏi corpus.
+   - **Chuyển đổi thất bại** (ví dụ tệp dùng `\begin{thebibliography}` đã dàn trang sẵn nên không thể khôi phục chắc chắn các trường tác giả/tiêu đề/năm, hoặc không phải UTF-8): Giữ nguyên `.bbl` trong corpus và ghi rõ mã lý do (`rendered_thebibliography_is_not_reversible_locally`, `not_utf8`, ...) vào trường `bbl_policy` trong `manifest.json`.
+3. **Không đọc được `.tex` để phân loại:** Không sửa hoặc xóa `.bbl` và không đánh dấu phiên bản tuân thủ chính sách cho tới khi kiểm tra lại.
+
+Thao tác này không làm thay đổi nội dung hay mã băm của các tệp `.tex`/`.bib` gốc; khi khôi phục (`restore`) hoặc tiếp tục (`resume`), hệ thống xác minh cả checksum trong corpus lẫn index/artifact ngoài corpus.
+
+## 4. Xử lý bản ghi rỗng (PDF-only) và lỗi HTTP 404 (Q&A câu 23.2)
+
+Mọi phiên bản được phát hiện trong danh sách `v1..vN` đều phải có bản ghi trạng thái trong `manifest.json`:
+- **Phiên bản chỉ có PDF/PostScript hoặc HTML nén gzip:** Được ghi trạng thái kết thúc `no_tex_source` kèm danh sách tệp rỗng `[]` (`kept_bytes = 0`), không tạo thư mục `vN/` rỗng trên đĩa.
+- **Phiên bản gặp HTTP 404 tại `/src/{id}vN`:** Theo Q&A câu 23.2 và quy tắc của `CorpusStorage`, HTTP 404 không tự động bị chuyển thành `no_tex_source`. Hệ thống tiến hành bước đối soát bằng chứng rút bài (`verify_withdrawal` qua trang `/abs/{id}vN`):
+  - Nếu có bằng chứng phiên bản đã bị tác giả rút, trạng thái được ghi là `withdrawn_version` (trạng thái kết thúc hợp lệ).
+  - Nếu không xác nhận được withdrawn và vẫn 404 sau kiểm tra, phiên bản giữ trạng thái `http_error_404_unverified` (lỗi vĩnh viễn có ghi chú). Khi chuẩn hóa (`m1-tables-v3`), bài báo vẫn được giữ một hàng trong bảng `papers` nếu có metadata hợp lệ, đồng thời phiên bản lỗi được liệt kê trong `source_exceptions` của báo cáo kiểm định.
+
+## 5. Các lớp kiểm soát an toàn và chính sách mở lại (`source-extract-v2`)
+
+### Giới hạn an toàn giải nén
+
+Để phòng chống tấn công ghi đè đường dẫn và bom nén khi giải nén từ nguồn mở, `src.arxiv_source` áp đặt các lớp bảo vệ sau (chi tiết toàn bộ ngưỡng, đơn vị và căn cứ được tổng hợp tại trang [Tham số và cơ chế đã chọn](08-parameters.ipynb)):
+1. **Chống path traversal và ký tự cấm:** Từ chối mọi mục có đường dẫn tuyệt đối, chứa `..`, dấu `\`, ký tự `< > : " | ? *`, ký tự điều khiển hoặc độ dài vượt giới hạn.
+2. **Chặn liên kết và tệp đặc biệt:** Từ chối mọi symbolic link, hardlink, FIFO, file thiết bị hoặc sparse file ngay cả khi tệp đó thuộc diện sẽ bị lọc.
+3. **Giới hạn kích thước và số lượng thành viên:** Tối đa **100 MiB** cho tệp tải về (`MAX_DOWNLOAD_BYTES`), tối đa **1 GiB** cho tổng dung lượng giải nén tạm (`MAX_UNPACKED_BYTES`, xóa ngay thư mục tạm sau khi lọc ảnh) và tối đa **10.000** thành viên trong một archive (`MAX_MEMBERS`).
+
+### Điều chỉnh chính sách và mở lại một lần khi tiếp tục phiên
+
+Phiên bản từng thất bại dưới chính sách cũ được `CorpusStorage.resume()` mở lại **đúng một lần** (khi chưa có thư mục `vN/` và chưa có `files`/`file_checksums`), đồng thời lưu vết lỗi cũ trong mảng `policy_reopen_history`:
+
+| **Trạng thái / lỗi cũ** | **Ví dụ điển hình** | **Nguyên nhân theo chính sách cũ** | **Quy tắc hiện hành** |
+| :--- | :--- | :--- | :--- |
+| `unsafe_archive` | `2501.06756` (`con.tex`), `2501.04303v2` (`sec/con.tex`) | Từ chối tên thiết bị Windows (`CON`, `AUX`, `NUL`...) dù hợp lệ trên Linux/Colab/Drive. | Giữ tệp trong corpus (`source-extract-v2`); kiểm tra tên thiết bị chỉ áp cho thư mục output do người dùng chọn. |
+| `unsafe_archive` | `2501.07057v2` (tệp ảnh `fig.`) | Từ chối tên kết thúc bằng dấu chấm/khoảng trắng kể cả ở tệp hình sẽ bị lọc. | Chỉ kiểm tra quy tắc này với tệp được giữ (`.tex`, `.bib`, `.bbl`); traversal và link vẫn chặn trên mọi tệp. |
+| `size_limit` | `2501.04238`, `2501.05596v2` | Giới hạn giải nén tạm 200 MiB quá nhỏ đối với gói nhiều ảnh độ phân giải cao. | Nâng `MAX_UNPACKED_BYTES` lên 1 GiB (`source-extract-v2`). |
+| `unsupported_source` | `2501.04189`, `2501.06045` | Plain TeX chỉ nhận diện được ở dấu `\bye`/`\end` cuối tệp (> 64 KiB). | Kiểm tra thêm 64 KiB cuối tệp cho dấu kết thúc Plain TeX (`source-extract-v2`). |
+| `invalid_response` | `2507.18567v1` (EPTCS) | Bài nộp HTML nén gzip bị nhầm là trang lỗi HTML. | Xếp payload HTML nén gzip vào `no_tex_source` (`html-submission-v1`). |
+| `archive_error` | `2502.11434v1` (`PKS0605-085.bbl`) | Chỉ kiểm tra 2 byte `PK` nên tar có tệp đầu `PK...` bị đọc nhầm thành ZIP. | Yêu cầu chữ ký ZIP đầy đủ 4 byte `PK\x03\x04` / `PK\x05\x06` / `PK\x07\x08` (`zip-signature-v1`). |
+
+Nếu phiên bản vẫn tiếp tục gặp lỗi sau khi đã mở lại dưới chính sách mới, hệ thống giữ nguyên trạng thái lỗi và không mở lại lặp vô hạn.
