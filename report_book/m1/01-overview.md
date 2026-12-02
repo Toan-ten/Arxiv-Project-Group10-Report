@@ -36,60 +36,18 @@ Tổng quy mô khảo sát là **20.000 vị trí ID ứng viên** (200 lô, m�
 
 ### Ngày thu thập và mốc checkpoint (theo Q&A câu 23.3)
 
-Các bảng dưới đây trích dữ liệu từ `data/m1_crawl_timeline.csv`, sinh bằng `scripts/m1_crawl_timeline.py` trên cùng bộ bằng chứng với benchmark. Mốc thời gian giữ nguyên UTC. Biên đầu/cuối là dấu thời gian đã quan sát trong `session_envelopes` và `stage_observations`; khoảng giữa hai biên có thể gồm ngày nghỉ, nhiều runtime và phiên bị ngắt, nên không phải thời gian thực thi liên tục.
+Các bảng ngày crawl, số phiên, runtime, độ phủ discovery và mốc checkpoint được dựng từ dữ liệu trong [chương benchmark](07-benchmark.ipynb). Nguồn gồm `data/m1_crawl_timeline.csv`, `data/m1_checkpoint_summary.csv` và `data/m1_benchmark*.json/csv`, sinh ngoại tuyến bằng `scripts/m1_group_benchmark.py` và `scripts/m1_crawl_timeline.py`. Bằng chứng truy nguyên đầy đủ nằm tại `local_runs/m1_final_2026-12-02/benchmark_T/` trong workspace đối chiếu.
 
-| Thành viên | Pha | Bắt đầu đầu tiên (UTC) | Kết thúc đã biết cuối cùng (UTC) | Phiên pipeline |
-| :--- | :--- | :--- | :--- | ---: |
-| Trần Văn Tấn Khôi | arXiv | 2026-11-12T15:15:23.029552+00:00 | 2026-11-14T10:22:47.937601+00:00 | 19 |
-| Trần Văn Tấn Khôi | Semantic Scholar | N/A | N/A | 0 |
-| Trần Văn Tấn Khôi | Kiểm định | N/A | N/A | 0 |
-| Trần Văn Tấn Khôi | Chuẩn hóa | N/A | N/A | 0 |
-| Trần Văn Tấn Khôi | Xuất chính thức | N/A | N/A | 0 |
-| Lê Thành Đạt | arXiv | 2026-11-12T13:45:38.265957+00:00 | 2026-12-01T02:00:50.078987+00:00 | 30 |
-| Lê Thành Đạt | Semantic Scholar | 2026-11-14T00:37:25.550763+00:00 | 2026-12-01T03:05:34.394724+00:00 | 5 |
-| Lê Thành Đạt | Kiểm định | 2026-11-15T22:29:42.100895+00:00 | 2026-12-01T03:57:34.280319+00:00 | 5 |
-| Lê Thành Đạt | Chuẩn hóa | N/A | N/A | 0 |
-| Lê Thành Đạt | Xuất chính thức | N/A | N/A | 0 |
-| Nguyễn Văn Toàn | arXiv | 2026-11-13T06:34:09.027219+00:00 | 2026-11-30T10:42:51.673468+00:00 | 7 |
-| Nguyễn Văn Toàn | Semantic Scholar | 2026-11-15T05:09:52.991507+00:00 | 2026-11-30T11:05:50.743278+00:00 | 6 |
-| Nguyễn Văn Toàn | Kiểm định | 2026-11-15T15:26:32.238591+00:00 | 2026-11-30T12:09:10.905539+00:00 | 8 |
-| Nguyễn Văn Toàn | Chuẩn hóa | N/A | N/A | 0 |
-| Nguyễn Văn Toàn | Xuất chính thức | N/A | N/A | 0 |
-| Trương Tuấn Anh | arXiv | 2026-11-12T13:06:02.305080+00:00 | 2026-11-29T18:34:59.046847+00:00 | 12 |
-| Trương Tuấn Anh | Semantic Scholar | 2026-11-13T12:47:21.946899+00:00 | 2026-11-29T20:55:09.781548+00:00 | 5 |
-| Trương Tuấn Anh | Kiểm định | 2026-11-15T05:55:29.770168+00:00 | 2026-11-30T10:46:35.091978+00:00 | 17 |
-| Trương Tuấn Anh | Chuẩn hóa | N/A | N/A | 0 |
-| Trương Tuấn Anh | Xuất chính thức | N/A | N/A | 0 |
-| Trương Tuấn Anh | Audit cũ | 2026-11-12T19:26:37.907675+00:00 | 2026-11-14T15:30:53.154773+00:00 | 6 |
+Biên đầu/cuối giữ nguyên UTC, lấy từ `session_envelopes` và `stage_observations`; khoảng giữa hai biên có thể gồm ngày nghỉ, nhiều runtime và phiên bị ngắt. Số `session_id` pipeline không chứng minh số kernel Colab vật lý. Pha chuẩn hóa và xuất chính thức chưa có phép đo phiên; số phiên bằng 0 không có nghĩa là pha chưa từng chạy.
 
-Số phiên theo thành viên lần lượt là **19, 40, 21 và 40** (tổng **120 `session_id` pipeline**). Tệp `session_envelopes` hiện không có trường ghi môi trường (`testbed`), nên **0/120 phiên được xác nhận tường minh bằng trường đo** (`UNVERIFIED`). Việc xác định chiến dịch chạy trên Google Colab CPU được suy luận gián tiếp từ chốt chặn mã nguồn của sổ tay M1 (commit `1fe51d7` ngày 08/11/2026 và `fce6abe` ngày 11/11/2026: chủ động `raise` khi `COLAB_GPU=1` hoặc `COLAB_TPU_ADDR` và bắt buộc `google.colab.userdata`) cùng đường dẫn lưu trữ `/content/drive/MyDrive/...`; chi tiết đối chiếu nằm tại chương đánh giá hiệu năng. Các lần gọi pha có thể dùng chung kernel, nên chưa xác định được số phiên Colab vật lý. Pha chuẩn hóa và xuất chính thức chưa có envelope/observation: số 0 chỉ nghĩa là chưa có phép đo phiên, dù ba thành viên đã có bảng xuất chính thức. Sáu phiên audit cũ của Trương Tuấn Anh được giữ riêng.
-
-#### Mốc discovery và danh sách phiên bản
-
-| Thành viên | Timestamp sớm nhất trong log (UTC) | Timestamp cuối đã ghi về discovery/phiên bản (UTC) | ID có timestamp / ID được giao |
-| :--- | :--- | :--- | ---: |
-| Trần Văn Tấn Khôi | 2026-11-12T15:22:18.737995+00:00 | 2026-11-15T07:58:54.894205+00:00 | 5000 / 5000 |
-| Lê Thành Đạt | 2026-11-12T13:52:01.961213+00:00 | 2026-12-01T02:00:32.197447+00:00 | 5000 / 5000 |
-| Nguyễn Văn Toàn | 2026-11-13T06:38:07.587424+00:00 | 2026-11-30T10:42:05.293561+00:00 | 5000 / 5000 |
-| Trương Tuấn Anh | 2026-11-12T13:10:17.617996+00:00 | 2026-11-29T18:34:40.696975+00:00 | 5000 / 5000 |
-
-Các mốc trên lấy từ `discovery.query_started_at`, `queried_at`, `reverified_at` và `revision_history.retrieved_at` trong attempt log. Khi dùng cache, `retrieved_at` giữ ngày truy xuất gốc. Danh sách phiên bản có mốc riêng theo từng ID; timestamp cuối bảng là biên của bằng chứng, **không phải ngày chốt đồng loạt 5.000 ID** và không chứng nhận các phiên bản được cập nhật sau đó. Cả bốn thành viên đều còn attempt log chưa ghép được với phiên, nên số phiên discovery trong CSV để trống. Riêng Trần Văn Tấn Khôi có timestamp log tới 15/11, vượt biên envelope arXiv 14/11; không suy thêm phiên hoặc runtime cho log này.
-
-#### Checkpoint và mốc xuất bảng
-
-Các giá trị dưới đây trích từ `updated_at` của checkpoint arXiv/S2 và `created_at` của manifest official. Bản tổng hợp kèm đường dẫn và SHA-256 nguồn nằm tại `local_runs/m1_final_2026-12-02/benchmark_I/crawl_timeline_evidence.json` trong workspace đối chiếu.
-
-| Thành viên | Checkpoint arXiv cuối (UTC; số lô) | Checkpoint S2 cuối (UTC; số lô) | Xuất official (UTC) |
-| :--- | :--- | :--- | :--- |
-| Trần Văn Tấn Khôi | 2026-11-14T10:22:07.232429+00:00; 50 lô | N/A; 0 lô | N/A |
-| Lê Thành Đạt | 2026-12-01T02:00:47.875204+00:00; 50 lô | 2026-12-01T03:05:32.210370+00:00; 50 lô | 2026-12-01T04:08:47.486588+00:00 |
-| Nguyễn Văn Toàn | 2026-11-30T10:42:49.539425+00:00; 50 lô | 2026-11-30T11:05:48.615525+00:00; 50 lô | 2026-11-30T12:21:41.910518+00:00 |
-| Trương Tuấn Anh | 2026-11-29T18:34:56.945082+00:00; 50 lô | 2026-11-29T20:55:07.691684+00:00; 50 lô | 2026-11-30T10:56:18.689137+00:00 |
-
-Checkpoint chỉ chứng minh mốc ghi tiến độ; manifest chỉ chứng minh mốc xuất bảng. Không dùng hai mốc này để suy ngày discovery hoặc thời gian chạy.
+Discovery dùng `discovery.query_started_at`, `queried_at`, `reverified_at` và `revision_history.retrieved_at` trong attempt log. Cache giữ ngày truy xuất gốc. Mốc cuối là biên bằng chứng theo từng ID, không phải ngày chốt đồng loạt cả dải và không chứng nhận các phiên bản được cập nhật sau đó. Log chưa ghép được với phiên không được dùng để suy thêm phiên hoặc runtime. `updated_at` checkpoint chỉ là mốc ghi tiến độ; `created_at` official chỉ là mốc xuất bảng, không thay ngày discovery hoặc thời gian chạy.
 
 :::{note}
-**Trạng thái đối chiếu: INCOMPLETE.** Trần Văn Tấn Khôi hiện chỉ có bằng chứng arXiv cũ (`f905c40`), chưa có export/validation bằng runtime chốt `54e13ad` trong bộ dữ liệu này. Theo thông tin bàn giao, lượt S2 → export đang chạy lại trên Drive khác; chưa có artifact để kiểm chứng. Ba manifest official còn lại ghi runtime `54e13ad`, nhưng lịch sử chạy vẫn gồm runtime cũ: 86/120 phiên lệch runtime chốt, 24/120 phiên không xác định runtime, 56/120 phiên thiếu ít nhất một phần mẫu RSS hoặc RAM hệ thống. Danh sách từng phiên, commit và cờ thiếu bằng chứng được trình bày trong chương benchmark; CSV giữ đầy đủ commit, không nội suy số liệu còn thiếu.
+**Trạng thái đối chiếu: INCOMPLETE.** Lê Thành Đạt, Nguyễn Văn Toàn và Trương Tuấn Anh có dữ liệu official đã kiểm định bằng runtime `54e13ad`. Số liệu của **Trần Văn Tấn Khôi là TẠM (`PROVISIONAL`)**, lấy từ bảng working và kiểm định `m1-validation-v2` trên runtime `54e13ad`, sau khi hoàn tất S2 50/50 lô. Chưa có official của Khôi.
+
+Thống kê tạm loại ba ID: `2508.08121`, `2508.11805` thiếu `version_history` do arXiv Atom API trả 403 ngày 02/12/2026; `2508.12308` có source HTML, dự kiến được phân loại `no_tex_source` khi chạy lại pha arXiv. Mẫu số phần đã đánh giá của Khôi là **4.997 vị trí**, so với **5.000 vị trí được giao**; hai tập nền được ghi riêng trong bảng thống kê.
+
+Benchmark giữ runtime thực tế của từng phiên: phần arXiv của Khôi có runtime cũ hoặc không xác định, còn S2/kiểm định mới có bằng chứng `54e13ad`. Không coi toàn bộ lịch sử là một lượt chạy trên runtime chốt. Môi trường thiếu trường đo vẫn là `UNVERIFIED`; thời gian đầu-cuối và kích thước chưa đủ bằng chứng giữ `N/A`.
 :::
 
 ## 3. Chiến lược tập mẫu thử nghiệm tất định
