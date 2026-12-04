@@ -51,7 +51,7 @@ Phần 1: Giai đoạn 1, Thu thập dữ liệu
 - 04. Thu thập tài liệu tham khảo: Chiến lược `batch_m1` trên Semantic Scholar Graph API kèm fallback phân trang, xác minh danh tính (`s2_merged_arxiv_record_v1`, `s2_foreign_arxiv_record_v1`, `s2_other_arxiv_record_v1`), quy ước `ref_submission_date` và cổng xuất chính thức.
 - 05. Khả năng chịu lỗi và kiên cố lưu trữ: Phân loại lỗi, bộ điều tiết đơn điệu, backoff tỷ lệ vàng/hàm mũ, `auto_resume_429`, khóa một writer, nhiều phiên Colab nối tiếp, phục hồi đa tầng kèm kiểm tra SHA-256.
 - 08. Tham số và cơ chế đã chọn: Cấu hình tham số vận hành M1, giới hạn an toàn, cơ chế điều tiết mạng và phục hồi phiên.
-- 06. Thống kê dữ liệu: Năm chỉ số theo đề bài theo từng thành viên và toàn nhóm (kèm tử số, mẫu số, đơn vị) cùng các biểu đồ phân bố phiên bản, dung lượng và nguồn trích dẫn.
+- 06. Thống kê dữ liệu: Năm chỉ số dữ liệu theo từng thành viên và toàn nhóm (kèm tử số, mẫu số, đơn vị) cùng các biểu đồ phân bố phiên bản, dung lượng và nguồn trích dẫn.
 - 07. Đánh giá hiệu năng: Kết quả đo theo phiên và tổng hợp toàn nhóm trên Google Colab CPU, bao gồm thời gian chờ retry/delay, RAM và dung lượng đĩa.
 
 Phần 2: Giai đoạn 2, Phân tích cú pháp và chuẩn hóa
@@ -67,4 +67,3 @@ Phần cuối:
 
 - Kho mã nguồn: https://github.com/Toan-ten/Arxiv-Project-Group10
 - Kho báo cáo: https://github.com/Toan-ten/Arxiv-Project-Group10-Report
-- Đề bài gốc: https://hcmus-cs-ta.github.io/lab-book/intro-ds/statement/

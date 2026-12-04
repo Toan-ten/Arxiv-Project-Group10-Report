@@ -2,7 +2,7 @@
 
 ## 1. Hướng dẫn chạy quy trình thu thập M1 trên Google Colab
 
-Quy trình thu thập dữ liệu Giai đoạn 1 vận hành trên máy ảo Google Colab ở chế độ **CPU-only** theo quy định môi trường chuẩn của đề bài, sử dụng sổ tay chính thức `notebooks/m1_pipeline_thu_thap_va_kiem_toan.ipynb` trên nhánh `refactor/m1-structure`. Bộ dữ liệu cuối chạy ở runtime `1fb4f6f` (Khôi, Toàn, Anh) và `f08804f` (Đạt); bản sổ tay hiện hành ghim `f08804f`, runtime mới nhất, chứa đủ chính sách của `1fb4f6f`.
+Quy trình thu thập dữ liệu Giai đoạn 1 vận hành trên máy ảo Google Colab ở chế độ **CPU-only**, sử dụng sổ tay chính thức `notebooks/m1_pipeline_thu_thap_va_kiem_toan.ipynb` trên nhánh `refactor/m1-structure`. Bộ dữ liệu cuối chạy ở runtime `1fb4f6f` (Khôi, Toàn, Anh) và `f08804f` (Đạt); bản sổ tay hiện hành ghim `f08804f`, runtime mới nhất, chứa đủ chính sách của `1fb4f6f`.
 
 Các bước thực hiện trên Colab:
 

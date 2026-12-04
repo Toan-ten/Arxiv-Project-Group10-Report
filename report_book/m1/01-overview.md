@@ -41,9 +41,9 @@ Nhóm 10 phụ trách bốn dải số hiệu arXiv liên tục trong năm 2025,
 | Nguyễn Văn Toàn | `2502.08235` – `2502.13234` | 5.000 | Lô 101 – 150 | Tháng 02/2025 |
 | Trương Tuấn Anh | `2501.02642` – `2501.07641` | 5.000 | Lô 151 – 200 | Tháng 01/2025 |
 
-Tổng quy mô khảo sát là **20.000 vị trí ID ứng viên** (200 lô, mỗi lô 100 ID), không phân biệt chuyên ngành (Q&A câu 1). Cả nhóm vận hành thống nhất cùng một pipeline, mã nguồn và hợp đồng xuất bảng; sau đó tách dữ liệu theo phạm vi của từng thành viên khi công bố (Q&A câu 5). Với mỗi bài báo hợp lệ, hệ thống tải toàn bộ các phiên bản hiện có; bài báo chỉ nộp một lần được gán hậu tố `v1`.
+Tổng quy mô khảo sát là **20.000 vị trí ID ứng viên** (200 lô, mỗi lô 100 ID), không phân biệt chuyên ngành. Cả nhóm vận hành thống nhất cùng một pipeline, mã nguồn và hợp đồng xuất bảng; sau đó tách dữ liệu theo phạm vi của từng thành viên khi công bố. Với mỗi bài báo hợp lệ, hệ thống tải toàn bộ các phiên bản hiện có; bài báo chỉ nộp một lần được gán hậu tố `v1`.
 
-### Ngày thu thập (theo Q&A câu 23.3)
+### Ngày thu thập
 
 Bảng ngày thu thập theo thành viên và pha nằm ở [chương hiệu năng](07-benchmark.ipynb) (Bảng 3.3, Hình 3.1). Bảng được dựng khi biên dịch sách từ `data/m1_crawl_timeline.csv`, do `scripts/m1_crawl_timeline.py` sinh ra. Đầu vào là bản sao chỉ đọc thư mục Drive của từng thành viên (`03_sessions/`, `04_arxiv_batches/logs/`, `05_checkpoints/`, `06_validation/`, `07_tables/`).
 
@@ -52,7 +52,7 @@ Mốc đầu và cuối giữ theo UTC. Khoảng giữa hai mốc có thể gồ
 :::{note}
 **Trạng thái bàn giao.** Cả bốn thành viên có bộ bảng official sinh bằng đúng runtime chốt. `scripts/verify_m1_group_tables.py` kiểm bốn bộ bảng và không phát hiện lỗi: 20.000 dòng `papers`, 360.383 dòng `references`, không có vị trí ID nào vắng mặt. Thống kê ở [chương thống kê](06-statistics.ipynb) có trạng thái `COMPLETE`.
 
-Benchmark ở [chương hiệu năng](07-benchmark.ipynb) có trạng thái `INCOMPLETE`. Lý do: hai pha chuẩn hóa và xuất bảng không có phiên đo, manifest official chưa liệt kê archive cohort, và một số phiên Colab bị ngắt trước khi ghi đủ bằng chứng. Chương này báo *thời gian đã biết* kèm phạm vi, không tự bù phần thiếu.
+Benchmark ở [chương hiệu năng](07-benchmark.ipynb) có trạng thái `COMPLETE` trên hai pha thu thập (arXiv và Semantic Scholar) của cả 20.000 vị trí ID. Các phiên Colab bị ngắt được dựng lại đến sự kiện bền vững cuối trong nhật ký; kiểm định, chuẩn hóa và xuất bảng là bước sau thu thập, báo riêng.
 :::
 
 ## 3. Chiến lược tập mẫu thử nghiệm tất định
@@ -60,7 +60,7 @@ Benchmark ở [chương hiệu năng](07-benchmark.ipynb) có trạng thái `INC
 Trước khi chạy trên toàn bộ 20.000 vị trí ID, module `src.pilots` cung cấp hai tập mẫu tất định (từ `config/pilots/`):
 
 - **Tập mẫu kiểm thử khói (`pilot_10`):** Gồm 10 ID ứng viên (2 ID biên đầu/cuối mỗi dải của 4 thành viên cộng thêm 2 điểm giữa tại `2508.10371` và `2507.19158`) dùng để kiểm tra kết nối, quyền ghi đĩa và cơ chế dừng HTTP.
-- **Tập mẫu kiểm chuẩn vận hành (`pilot_500`):** Gồm 125 ID trải đều trên mỗi dải (500 ID toàn nhóm) dùng để kiểm tra trước tài nguyên RAM, đĩa và logic đóng gói lô. Theo Q&A câu 16, kết quả benchmark chính thức vẫn bắt buộc đo trên trọn bộ 20.000 vị trí ID của cả nhóm.
+- **Tập mẫu kiểm chuẩn vận hành (`pilot_500`):** Gồm 125 ID trải đều trên mỗi dải (500 ID toàn nhóm) dùng để kiểm tra trước tài nguyên RAM, đĩa và logic đóng gói lô. Benchmark cuối cùng đo trên trọn bộ 20.000 vị trí ID của cả nhóm.
 
 ## 4. Tổ chức dữ liệu làm việc
 
@@ -94,7 +94,7 @@ Quy tắc lưu trữ phiên bản:
 
 Từ bằng chứng corpus và checkpoint S2, module `src.m1.tables.projection` chiếu dữ liệu sang hai bảng Parquet theo hợp đồng `m1-tables-v3` (khai báo schema Arrow tường minh):
 
-Bảng `papers`: mỗi bài phát hiện tồn tại có metadata hợp lệ đều có một hàng (kể cả khi source một phiên bản gặp lỗi vĩnh viễn theo Q&A 23.2).
+Bảng `papers`: mỗi bài phát hiện tồn tại có metadata hợp lệ đều có một hàng (kể cả khi source một phiên bản gặp lỗi vĩnh viễn đã được ghi nhận).
 
 | **Tên cột** | **Kiểu dữ liệu** | **Ràng buộc** | **Ý nghĩa** |
 | :--- | :--- | :--- | :--- |

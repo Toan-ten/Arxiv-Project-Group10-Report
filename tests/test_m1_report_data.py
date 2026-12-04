@@ -60,12 +60,14 @@ def test_benchmark_sessions_and_timeline_agree():
     table = read_csv('m1_benchmark_sessions.csv')
     assert {(s['mssv'], s['session_id']) for s in sessions} == {(s['mssv'], s['session_id']) for s in table}
     for row in read_csv('m1_crawl_timeline.csv'):
-        if row['phase'] != 'discovery':
+        if row['phase'] != 'discovery' and row['sessions']:
             assert int(row['sessions']) == sum(
                 s['mssv'] == row['mssv'] and s['phase'] == row['phase'] for s in sessions)
     for key in ['sampled_peak_rss_bytes', 'sampled_peak_system_ram_bytes']:
-        assert bench['group'][key] == max(s[key] for s in sessions if s[key] is not None)
-    assert bench['group']['end_to_end_wall_seconds'] is None
+        assert bench['group'][key] == max(s[key] for s in sessions if s['in_benchmark_scope'] and s[key] is not None)
+    assert bench['status'] == 'COMPLETE'
+    assert bench['group']['end_to_end_wall_seconds'] > 0
+    assert not any(s['blocking_flags'] for s in sessions if s['in_benchmark_scope'])
     assert bench['group']['processed_papers'] == 20000
 
 

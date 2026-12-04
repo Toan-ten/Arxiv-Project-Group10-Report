@@ -2,7 +2,7 @@
 
 ## 1. Phân loại lỗi trong quá trình thu thập
 
-Để xử lý đúng từng tình huống lỗi khi thu thập hàng chục nghìn phiên bản và trích dẫn (Q&A câu 11), hệ thống phân tách rõ các mã trạng thái thay vì gộp chung thành một trạng thái thất bại:
+Để xử lý từng tình huống lỗi khi thu thập hàng chục nghìn phiên bản và trích dẫn, hệ thống phân tách rõ các mã trạng thái thay vì gộp chung thành một trạng thái thất bại:
 
 | **Nhóm lỗi / trạng thái** | **Phạm vi áp dụng** | **Ý nghĩa và cách xử lý** |
 | :--- | :--- | :--- |
@@ -22,7 +22,7 @@
 
 Quy định sử dụng tài nguyên của arXiv [@arxiv-api-tou] yêu cầu duy trì khoảng nghỉ tối thiểu 3,0 giây giữa hai yêu cầu liên tiếp và chỉ thiết lập một kết nối tại một thời điểm. Toàn bộ client arXiv (`src.m1.arxiv.client`) và Semantic Scholar (`src.m1.s2.client`) dùng chung kiến trúc an toàn:
 - **Đồng hồ đơn điệu (`time.monotonic()`):** Đo khoảng cách thời gian độc lập với thay đổi đồng hồ hệ thống (NTP).
-- **Khóa đồng bộ (`threading.Lock()`):** Mọi yêu cầu đi qua vùng khóa tuần tự; mốc `_next_request_at` cập nhật sau khi nhận xong phản hồi (phù hợp khuyến nghị Q&A).
+- **Khóa đồng bộ (`threading.Lock()`):** Mọi yêu cầu đi qua vùng khóa tuần tự; mốc `_next_request_at` cập nhật sau khi nhận xong phản hồi.
 - **Chặn chuyển hướng tự động (`_NoRedirect`):** Vô hiệu hóa tự động theo HTTP 301/302 để không phát yêu cầu vượt tốc độ quy định và không làm rò rỉ `x-api-key` sang miền khác.
 
 ### Chính sách thử lại và backoff ở từng pha
@@ -45,12 +45,12 @@ Quy định sử dụng tài nguyên của arXiv [@arxiv-api-tou] yêu cầu duy
 Trong cả `run_m1_arxiv_member()` (cho nhánh `discovery`) và `run_m1_s2_member()` (cho `s2_metadata` và `s2_references`), sổ tay Colab kích hoạt `auto_resume_429 = True` với giới hạn chặt chẽ:
 - Tối đa **1 lần tự tiếp tục mỗi lô** (`max_per_cohort = 1`) và **2 lần mỗi phiên** (`max_per_session = 2`).
 - Thời gian nghỉ cooldown ngẫu nhiên từ **300 đến 600 giây** (5–10 phút), tự động kéo dài nếu máy chủ yêu cầu `Retry-After` lớn hơn, và chỉ thực thi khi ngân sách phiên còn đủ (gồm cooldown + ngân sách thử lại + biên an toàn 30 giây).
-- Chỉ được phép tự tiếp tục sau khi đã xác minh checkpoint bền vững trên đĩa; toàn bộ thời gian chờ được ghi vào quan sát `arxiv_retry_wait` / `s2_retry_wait` và **tính đầy đủ vào thời gian chạy** theo đúng Q&A câu 13.
+- Chỉ được phép tự tiếp tục sau khi đã xác minh checkpoint bền vững trên đĩa; toàn bộ thời gian chờ được ghi vào quan sát `arxiv_retry_wait` / `s2_retry_wait` và **tính đầy đủ vào thời gian chạy**.
 - **Tuyệt đối không tự tiếp tục** khi gặp HTTP 403, lỗi xác thực Kaggle, lỗi hỏng checkpoint hay lỗi kiểm định toàn vẹn.
 
-## 3. Thu thập nhiều lượt qua nhiều phiên và ghi tệp an toàn (Q&A câu 11, 15)
+## 3. Thu thập nhiều lượt qua nhiều phiên và ghi tệp an toàn
 
-Theo Q&A câu 11 và câu 15, hệ thống được thiết kế để có thể chạy thu thập lặp lại qua nhiều phiên Colab (giới hạn 12 giờ/phiên) mà không làm sai lệch hoặc mất dữ liệu đã thu thập:
+Hệ thống chạy thu thập qua nhiều phiên Colab nối tiếp (giới hạn 12 giờ/phiên) và giữ nguyên dữ liệu đã ghi:
 - **Ghi tệp an toàn chống sự cố:** Mọi tệp JSON (`manifest.json`, `metadata.json`, `references.json`, các tệp checkpoint và báo cáo) đều được ghi qua `_atomic_json()`: ghi vào tệp `.tmp` cùng thư mục, gọi `flush()` và `os.fsync()`, sau đó đổi tên nguyên tử qua `os.replace()`.
 - **Khóa ghi theo thành viên (`_member_writer_lock`):** Pha arXiv, S2 và kiểm định tạo khóa `<MSSV>/.locks/phase_writer_<mssv>.lock` bằng `O_CREAT | O_EXCL`, ghi PID, MSSV, fingerprint phạm vi và thời điểm bắt đầu. Khóa bao phủ cả phạm vi đầy đủ lẫn tập con của cùng thành viên, nên hai phiên Colab mở cùng lúc không thể ghi chồng lên một thư mục Drive. Khóa còn sót sau khi kernel bị ngắt không bị xóa tự động; người vận hành phải xác minh writer cũ đã dừng rồi mới gỡ.
 - **Mỗi phiên một thư mục bằng chứng:** Mỗi lần chạy một pha tạo thư mục `03_sessions/<YYYYMMDD-HHMMSS>_<pha>_<8 ký tự cuối session_id>/` gồm `session.json` (trạng thái, thời lượng, cấu hình) và `stages/` (đo từng stage). Từ runtime `6773ad6` trở đi, `session.json` và mọi tệp đo stage ghi `commit` runtime, cờ `runtime_dirty` và môi trường lấy từ biến `COLAB_*` của chính Colab (`provider`, `is_colab`, `accelerator`, phiên bản Python, số CPU, RAM tổng). Môi trường không suy từ đường dẫn `/content/drive/...`; máy local không được ghi nhận là Colab.
