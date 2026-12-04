@@ -6,55 +6,54 @@
 #
 # Install everything with:  python -m pip install --requirement requirements.txt
 #
-# The GitHub Pages workflow does NOT read this file. It installs
-# report_book/requirements.txt, which is the pinned book toolchain only, because
-# the book build renders the notebooks from their stored outputs and never
-# executes them. This root file is for a local environment in which the
-# notebooks are re-run and the poster is rebuilt.
+# The book is built with notebook execution, so the report stack is a build-time
+# dependency rather than an optional extra: scripts/build_report.py runs
+# `jupyter_book build --execute`, which is what generates the figures and tables
+# during compilation.
 
-# --- Report: Jupyter Book toolchain ------------------------------------
-# Single source of truth for the book build. Pinned exactly because the page
-# output and the --strict build are version sensitive.
--r report_book/requirements.txt
+# --- Report: book toolchain, notebook execution and tests --------------
+# requirements-dev.txt is the single source of truth for the report: it pulls in
+# report_book/requirements.txt, which pins Jupyter Book 2.1.7 together with the
+# stack the executed build needs (pandas, numpy, matplotlib, matplotlib-inline,
+# seaborn, plotly, ipykernel, pyarrow), and adds pytest and PyYAML for
+# scripts/validate_report.py and the tests under tests/.
+# Do not restate those pins here. Two differently pinned versions of the same
+# package in one install make pip fail with ResolutionImpossible.
+-r requirements-dev.txt
 
-# --- Report: notebook execution ---------------------------------------
-# Needed only to re-run the analysis notebooks locally. The build does not do
-# this, so these floors do not affect the deployed site.
-ipykernel>=6.29
-pandas>=2.2
-numpy>=1.26
-seaborn>=0.13
-matplotlib==3.10.6
-
-# --- Poster: generator and render checker -----------------------------
+# --- Poster: generator and render checker ------------------------------
 # poster/build_poster.py    builds poster_a2.pptx and formula_mrr.png
 # poster/verify_render.py   measures poster_preview.png against the PPTX
-# These three pins are the ones poster/CHECKLIST.md already records as the
-# versions the shipped deck was built and measured with. matplotlib is shared
-# with the notebooks above and matters here because it rasterises the MRR@5
-# formula through mathtext, and the printed size of that image is derived from
-# the renderer.
+# Only these two are poster-specific; matplotlib comes from the report stack
+# above, because it rasterises the MRR@5 formula through mathtext and the
+# printed size of that image is derived from the renderer.
+# Note: poster/CHECKLIST.md records matplotlib 3.10.6 as the version the shipped
+# deck was measured with, while the report stack now pins 3.11.2. Rebuild the
+# poster and re-run verify_render.py before trusting the recorded gates.
 python-pptx==1.0.2
 Pillow==10.4.0
 
 # --- Environment prerequisites (not installable with pip) --------------
-# The report and the poster also depend on things outside the Python package
+# The book and the poster also depend on things outside the Python package
 # index, so a clean pip install alone does not reproduce either artefact:
 #
 #   Node.js 22      the book-theme template. The Pages workflow pins 22.17.0.
 #                   Builds set JB_ALLOW_NODEENV=no.
-#   Python          the Pages workflow pins 3.14.1. The poster was verified on
+#   Python          the Pages workflow pins 3.14.1; the poster was verified on
 #                   3.12.10. Anything satisfying the pins above works.
 #   LibreOffice     soffice --headless --convert-to pdf, for PPTX to PDF.
-#                   Must be documented when it changes: the raster and the PDF
-#                   bytes differ between LibreOffice releases, so record the
-#                   version used for any figure taken from the poster.
+#                   Its release changes both the PDF bytes and the rasterised
+#                   PNG, so record the version used with any poster figure.
 #                   Portable build used so far:
 #                   D:/root/PortableApps/LibreOfficePortable/App/libreoffice/program/soffice.exe
 #   Poppler         pdftoppm -r 110 -png -singlefile, for PDF to PNG.
 #   Calibri         the poster and its formula were laid out with Calibri
-#                   installed. Substitution changes metrics and can break the
+#                   installed. Substitution shifts metrics and can fail the
 #                   measured layout gates.
+#
+# Build the report with execution, not with a bare Jupyter Book call:
+#
+#   python scripts/build_report.py --fresh
 #
 # Rebuild the poster in this order, because verify_render.py refuses to measure
 # a PDF or PNG older than the PPTX it should describe:
@@ -64,4 +63,4 @@ Pillow==10.4.0
 #   pdftoppm -r 110 -png -singlefile poster/poster_a2.pdf poster/poster_preview
 #   python poster/verify_render.py
 #
-# poster/CHECKLIST.md holds the gate list and the human-judgement items.
+# poster/CHECKLIST.md holds the poster gate list and the human-judgement items.
