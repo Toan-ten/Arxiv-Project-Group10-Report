@@ -2,7 +2,7 @@
 
 ## Nguồn kết quả
 
-Thống kê sử dụng [bộ dữ liệu M2 cuối của Nhóm 10](https://drive.google.com/drive/folders/1vVUHn52LH-GTjs_nr-P5vyKgGnDXkEsZ), trong `merged-m2-group10-full-cohorts-0001-0200/`. Các tệp `version_results.csv` và `version_results.json` ghi kết quả từng phiên bản; `elements.parquet`, `hierarchy.parquet` và `bibtex.parquet` là ba bảng đầu ra. `GROUP_MERGE_COMPLETE.json`, `manifest.json` và `source_members.json` cung cấp thông tin đối chiếu phạm vi và số lượng.
+Thống kê sử dụng [bộ dữ liệu M2 cuối của Nhóm 10](https://drive.google.com/drive/folders/1vVUHn52LH-GTjs_nr-P5vyKgGnDXkEsZ), trong `merged-m2-group10-full-cohorts-0001-0200/`. Các tệp `version_results.csv` và `version_results.json` ghi kết quả từng phiên bản; ba bảng đầu ra Elements, Hierarchy và BibTeX lần lượt nằm trong `elements.parquet`, `hierarchy.parquet` và `bibtex.parquet`. `GROUP_MERGE_COMPLETE.json`, `manifest.json` và `source_members.json` cung cấp thông tin đối chiếu phạm vi và số lượng.
 
 Số đo hiệu năng lấy từ [thư mục benchmark thực tế](https://drive.google.com/drive/folders/1Aon9BATTTOSKaKxECLxxwyzPiZXMp9Tq): `benchmark_group10_m2.json`, `per_member_benchmark.csv`, `per_cohort_benchmark.csv` và `benchmark_limitations.md`.
 
