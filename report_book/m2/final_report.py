@@ -92,9 +92,9 @@ def m2_results():
     heading("Kết quả tổng quan")
     kpis([("Tỷ lệ trích xuất nội dung", fmt(100 * body / n) + "%"),
           ("Bài báo", fmt(len(papers))), ("Phiên bản", fmt(n)),
-          ("Phần tử nội dung", fmt(merge["tables"]["elements"])),
-          ("Quan hệ phân cấp", fmt(merge["tables"]["hierarchy"])),
-          ("Mục tài liệu tham khảo", fmt(merge["tables"]["bibtex"])),
+          ("Elements", fmt(merge["tables"]["elements"])),
+          ("Hierarchy", fmt(merge["tables"]["hierarchy"])),
+          ("BibTeX", fmt(merge["tables"]["bibtex"])),
           ("Thời gian trung bình", fmt(d["cohorts"].wall_seconds.sum() / len(papers)) + " giây/bài"),
           ("RSS đỉnh quan sát", fmt(d["cohorts"].peak_tree_rss_bytes.max() / 2**20) + " MiB")])
     names = list(d["members"].name)
@@ -106,19 +106,19 @@ def m2_results():
                           hovertemplate="%{x}<br>Tỷ lệ trích xuất nội dung: %{y:.2f}%<br>%{customdata[0]:,} / %{customdata[1]:,} phiên bản<extra></extra>"))
     show(fig, "Tỷ lệ trích xuất nội dung", "Thành viên", "Tỷ lệ trích xuất nội dung (%)", yaxis=dict(range=[0, 100]))
     note("Tỷ lệ được tính từ số phiên bản có nội dung được trích xuất trên tổng số phiên bản xử lý.")
-    note(f"Bốn thành viên đều đạt trên 84%. Khôi có tỷ lệ cao nhất ({fmt(max(values))}%), Tuấn Anh thấp nhất ({fmt(min(values))}%); chênh lệch {fmt(max(values)-min(values))} điểm phần trăm. Khác biệt này gắn với tập tài liệu được giao, chưa chứng minh khác biệt về độ chính xác.")
+    note(f"Tỷ lệ trích xuất nội dung của toàn nhóm đạt {fmt(100 * body / n)}% trên tập dữ liệu gồm {fmt(n)} phiên bản bài báo.")
     table("Tỷ lệ trích xuất nội dung theo thành viên", ["Thành viên", "Phiên bản có nội dung", "Tổng phiên bản", "Tỷ lệ trích xuất nội dung (%)"],
           [[MEMBER_LABELS[name], accepted, total, 100 * accepted / total] for name, accepted, total in rates])
     table("Phạm vi xử lý", ["Đại lượng", "Số lượng"],
           [["Thành viên", len(names)], ["Cohort (lô)", cohorts.cohort.nunique()], ["Bài báo", len(papers)], ["Phiên bản", n]])
 
     heading("Cấu trúc dữ liệu đầu ra")
-    labels = {"elements": "Phần tử nội dung", "hierarchy": "Quan hệ phân cấp", "bibtex": "Mục BibTeX"}
+    labels = {"elements": "Elements", "hierarchy": "Hierarchy", "bibtex": "BibTeX"}
     tables = list(merge["tables"])
     show(go.Figure(go.Bar(x=[labels[x] for x in tables], y=[merge["tables"][x] for x in tables], marker_color=COLORS[0])),
          "Số lượng bản ghi đầu ra", "Bảng dữ liệu", "Số bản ghi")
-    note(f"Có {fmt(merge['tables']['hierarchy'])} quan hệ phân cấp và {fmt(merge['tables']['elements'])} phần tử nội dung. Quan hệ lưu vị trí theo phiên bản, còn phần tử có thể được dùng chung; vì vậy hai số đếm có ý nghĩa khác nhau.")
-    table("Số dòng ba bảng Parquet", ["Bảng", "Nội dung", "Số dòng"],
+    note("Hierarchy lưu quan hệ phân cấp theo phiên bản; Elements lưu phần tử nội dung có thể dùng chung. Vì vậy, số bản ghi của hai bảng có ý nghĩa khác nhau.")
+    table("Số dòng Elements, Hierarchy và BibTeX", ["Định danh", "Bảng", "Số dòng"],
           [[name, labels[name], rows] for name, rows in merge["tables"].items()])
     if not kinds.empty:
         total = int(kinds["count"].sum())
@@ -126,10 +126,10 @@ def m2_results():
             raise ValueError("Số đếm theo loại phần tử không khớp bảng phần tử đã xác minh")
         order = kinds.sort_values("count")
         show(go.Figure(go.Bar(x=order["count"], y=order.kind, orientation="h", marker_color=COLORS[0])),
-             "Phân bố loại phần tử", "Số phần tử", "Loại phần tử", height=520)
+             "Phân bố loại phần tử trong Elements", "Số bản ghi Elements", "Loại phần tử", height=520)
         sentences = int(kinds.loc[kinds.kind == "sentence", "count"].sum())
         note(f"Câu văn (sentence) chiếm phần lớn với {fmt(sentences)} phần tử. Công thức, tiêu đề và hình/bảng được giữ thành các loại riêng để phục vụ phân tích cấu trúc; khối hình và bảng cùng dùng loại figure.")
-        table("Chi tiết loại phần tử", ["Loại phần tử", "Số phần tử", "Tỷ trọng (%)"],
+        table("Chi tiết loại phần tử trong Elements", ["Loại phần tử", "Số bản ghi Elements", "Tỷ trọng (%)"],
               [[r.kind, int(r.count), 100 * r.count / total] for r in kinds.itertuples(index=False)])
     histogram = papers.versions.value_counts().sort_index()
     show(go.Figure(go.Bar(x=histogram.index, y=histogram.values, marker_color=COLORS[0])),
@@ -151,7 +151,7 @@ def m2_results():
     quality = v.quality.value_counts(dropna=False)
     table("Nhãn chất lượng từ nguồn", ["Nhãn", "Số phiên bản"], [[str(k), int(x)] for k, x in quality.items()])
     table("Số đếm phục vụ đánh giá deduplication", ["Bảng", "Trước hợp nhất", "Sau hợp nhất", "Mức giảm"],
-          [[name, None, rows, "Chưa đo"] for name, rows in merge["tables"].items() if name in {"elements", "bibtex"}])
+          [[labels[name], None, rows, "Chưa đo"] for name, rows in merge["tables"].items() if name in {"elements", "bibtex"}])
 
 
 def m2_benchmark():
@@ -176,7 +176,7 @@ def m2_benchmark():
                          hovertemplate="%{x}<br>%{y:.2f} giây/bài<extra></extra>")),
          "Thời gian xử lý trung bình theo thành viên", "Thành viên", "Thời gian (giây/bài)")
     fastest, slowest = members.total_cohort_wall_seconds.div(members.publications).min(), members.total_cohort_wall_seconds.div(members.publications).max()
-    note(f"Thời gian trung bình theo thành viên nằm trong khoảng {fmt(fastest)}–{fmt(slowest)} giây/bài. Mỗi người xử lý cùng số bài nhưng số phiên bản và độ phức tạp nguồn khác nhau, nên đây không phải phép so sánh tốc độ trong điều kiện kiểm soát.")
+    note(f"Thời gian xử lý trung bình của toàn nhóm là {fmt(wall / publications)} giây/bài, tính từ tổng wall time của các cohort.")
     show(go.Figure(go.Bar(x=names, y=members.peak_observed_process_tree_rss_bytes / 2**20, marker_color=COLORS[1])),
          "Bộ nhớ RSS đỉnh theo thành viên", "Thành viên", "RSS (MiB)")
     note(f"RSS đỉnh lớn nhất quan sát được là {fmt(rss / 2**20)} MiB. Giá trị nhóm lấy đỉnh lớn nhất giữa các lượt đo, không cộng đỉnh bộ nhớ của bốn thành viên.")

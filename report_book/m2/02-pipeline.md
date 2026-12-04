@@ -1,4 +1,4 @@
-# Phương pháp phân tích và chuẩn hóa
+# Phương pháp xử lý
 
 ## Xác định tệp gốc và xử lý nhiều tệp
 
@@ -53,6 +53,6 @@ Các mảnh văn bản, trích dẫn và toán trong dòng được ghép lại 
 
 Deduplication được thực hiện sau khi làm sạch và chuẩn hóa. Nội dung không đổi có thể dùng chung `element_id` trong cùng bài báo, còn các cạnh hierarchy vẫn lưu vị trí của phần tử theo từng phiên bản.
 
-Ví dụ minh họa: một câu xuất hiện giống nhau sau chuẩn hóa ở cả v1 và v2 chỉ cần một bản ghi trong `elements`; hai cây phiên bản vẫn giữ các liên kết riêng đến bản ghi đó. Ngược lại, câu đã thay đổi nội dung không được coi là trùng chỉ vì nằm ở cùng vị trí.
+Ví dụ minh họa: một câu xuất hiện giống nhau sau chuẩn hóa ở cả v1 và v2 chỉ cần một bản ghi trong Elements; hai cây phiên bản vẫn giữ các liên kết riêng đến bản ghi đó. Ngược lại, câu đã thay đổi nội dung không được coi là trùng chỉ vì nằm ở cùng vị trí.
 
-Trước khi xuất ba bảng `elements`, `hierarchy` và `bibtex`, chương trình kiểm tra các cột, khóa duy nhất, quan hệ sở hữu, tham chiếu cha–con, chu trình và nút gốc. Dữ liệu được ghi thành Parquet phẳng rồi đọc lại để kiểm tra. Hiện chưa có số đếm trước deduplication đủ căn cứ để báo cáo tỷ lệ giảm.
+Trước khi xuất ba bảng Elements, Hierarchy và BibTeX, chương trình kiểm tra các cột, khóa duy nhất, quan hệ sở hữu, tham chiếu cha–con, chu trình và nút gốc. Dữ liệu được ghi thành Parquet phẳng rồi đọc lại để kiểm tra. Hiện chưa có số đếm trước deduplication đủ căn cứ để báo cáo tỷ lệ giảm.
