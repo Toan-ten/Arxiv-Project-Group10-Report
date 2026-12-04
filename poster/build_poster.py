@@ -75,7 +75,7 @@ FOOTER_INK = RGBColor(0x33, 0x3A, 0x44)
 # punctuation and symbols, not to the letters of the language.
 TITLE = "Đối sánh trích dẫn arXiv - Nhóm 10"
 SUBTITLE = "Introduction to Data Science (CSC14119)"
-SCOPE = "Phạm vi số liệu: TODO - ghi rõ toàn nhóm hoặc theo từng thành viên."
+SCOPE = "Phạm vi số liệu: toàn nhóm (k = 4 thành viên, 20.000 vị trí ID)."
 
 # The one real display formula. Kept as LaTeX so it stays the single source of
 # truth, and rendered to a picture at build time because PowerPoint has no
@@ -96,12 +96,13 @@ PANELS: list[tuple[str, list[str], str | None]] = [
         "Mô hình xếp hạng trả về 5 ứng viên cho từng mục, đo bằng MRR@5.",
     ], None),
     ("2. Dữ liệu và nhãn", [
-        "Nhóm k = 4 thành viên.",
-        "Nhãn thủ công: tối thiểu 5k = 20 bài, 100k = 400 mục, mỗi bài "
-        "ít nhất 20 mục.",
-        "Nhãn tự động: phủ tối thiểu 10% số bài còn lại.",
-        "Chia tập: valid và test mỗi tập k = 4 bài thủ công và k = 4 bài "
-        "tự động.",
+        "M1 (tham chiếu arXiv): 20.000 vị trí ID; 19.997/20.000 bài thu thập "
+        "thành công; 20.000 papers và 360.383 references (m1-tables-v3, PASS).",
+        "M2 (BibTeX/nguồn): 20.000 bài, 32.203 phiên bản; 847.798 BibTeX, "
+        "4,4M elements, 6,16M hierarchy (merge nhóm).",
+        "Nhãn M3: thủ công >= 20 bài và >= 400 mục khớp (>= 20 mục/bài); "
+        "tự động phủ >= 10% số bài còn lại.",
+        "Chia tập: valid/test mỗi tập 4 bài thủ công + 4 bài tự động (k = 4).",
     ], None),
     ("3. Đặc trưng", [
         "Độ tương đồng chuỗi trên tiêu đề sau khi bỏ markup LaTeX.",
