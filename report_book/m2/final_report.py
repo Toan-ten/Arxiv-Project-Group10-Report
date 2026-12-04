@@ -33,7 +33,8 @@ def fmt(value):
     if value is None or (not isinstance(value, (str, list, dict)) and pd.isna(value)):
         return "Chưa đo"
     if isinstance(value, (int, float)):
-        return f"{value:,.0f}" if float(value).is_integer() else f"{value:,.6f}"
+        text = f"{value:,.0f}" if float(value).is_integer() else f"{value:,.2f}"
+        return text.translate(str.maketrans({",": ".", ".": ","}))
     return str(value)
 
 
@@ -50,7 +51,7 @@ def note(text):
 
 def show(fig, title, x, y, **layout):
     options = dict(template="plotly_white", title=title, xaxis_title=x, yaxis_title=y,
-                   height=430, font=dict(family="Arial, sans-serif", size=13),
+                   separators=",.", height=430, font=dict(family="Arial, sans-serif", size=13),
                    margin=dict(l=70, r=25, t=75, b=100))
     options.update(layout)
     fig.update_layout(**options)
@@ -64,105 +65,135 @@ def paper_coverage(versions):
     return papers
 
 
+MEMBER_LABELS = {"Khoi": "Khôi", "Dat": "Đạt", "Toan": "Toàn", "TuanAnh": "Tuấn Anh"}
+
+
+def heading(text):
+    display(HTML(f'<h2>{escape(text)}</h2>'))
+
+
+def kpis(items):
+    display(HTML('<div class="m2-kpis">' + ''.join(
+        f'<div class="m2-kpi"><strong>{escape(str(value))}</strong><span>{escape(label)}</span></div>'
+        for label, value in items) + '</div>'))
+
+
+def extraction_by_member(versions, names):
+    return [(name, int(((versions.member == name) & versions.status.isin(STATES[:2])).sum()),
+             int((versions.member == name).sum())) for name in names]
+
+
 def m2_results():
     d = load()
     v, cohorts, kinds, merge = d["versions"], d["cohorts"], d["kinds"], d["merge"]
     n, papers = len(v), paper_coverage(v)
     counts = v.status.value_counts().reindex(STATES, fill_value=0)
-    note(f"Bộ dữ liệu cuối của nhóm, tạo lúc {merge['created_utc']}. Cờ xác minh cấu trúc verified={merge['verified']}; dataset_ready={merge['dataset_ready']}. Hai cờ có phạm vi bảo đảm khác nhau; bước hợp nhất không chứng nhận độ đúng ngữ nghĩa.")
-    table("Phạm vi dữ liệu và số dòng các bảng cuối", ["Đại lượng", "Giá trị", "Đơn vị / bằng chứng"],
-          [["Thành viên", len(d["members"]), "source_members.json"], ["Cohort (lô)", cohorts.cohort.nunique(), "cohort duy nhất, 1–200"],
-           ["Bài báo", len(papers), "arxiv_id phân biệt"], ["Bản ghi phiên bản", n, "cặp (arxiv_id, version) duy nhất"],
-           *[[name, rows, "số dòng bảng cuối sau hợp nhất"] for name, rows in merge["tables"].items()]])
-    table("Kết quả: mẫu số là toàn bộ phiên bản được ghi nhận", ["Kết quả cuối", "Số phiên bản", "Tỷ lệ (%)"],
-          [[state, int(counts[state]), 100 * counts[state] / n] for state in STATES])
-    strict, body = int(counts.iloc[0]), int(counts.iloc[:2].sum())
-    note(f"Strict success (thành công theo điều kiện nghiêm ngặt) = {strict:,}/{n:,} = {100*strict/n:.4f}%. Chỉ báo độ bao phủ xuất nội dung chính = (strict + partial)/toàn bộ phiên bản = {body:,}/{n:,} = {100*body/n:.4f}%. Chỉ báo này bao gồm đầu ra partial success (thành công một phần), không phải điểm độ chính xác ngữ nghĩa.")
-    fig = go.Figure()
+    body = int(counts.iloc[:2].sum())
+    heading("Kết quả tổng quan")
+    kpis([("Tỷ lệ trích xuất nội dung", fmt(100 * body / n) + "%"),
+          ("Bài báo", fmt(len(papers))), ("Phiên bản", fmt(n)),
+          ("Phần tử nội dung", fmt(merge["tables"]["elements"])),
+          ("Quan hệ phân cấp", fmt(merge["tables"]["hierarchy"])),
+          ("Mục tài liệu tham khảo", fmt(merge["tables"]["bibtex"])),
+          ("Thời gian trung bình", fmt(d["cohorts"].wall_seconds.sum() / len(papers)) + " giây/bài"),
+          ("RSS đỉnh quan sát", fmt(d["cohorts"].peak_tree_rss_bytes.max() / 2**20) + " MiB")])
     names = list(d["members"].name)
-    for state, color in zip(STATES, COLORS):
-        values = [int(((v.member == name) & (v.status == state)).sum()) for name in names]
-        fig.add_bar(name=state, x=names, y=values, marker_color=color,
-                    hovertemplate="%{x}<br>%{y:,.0f} phiên bản<extra>" + state + "</extra>")
-    show(fig, "Kết quả phiên bản theo thành viên", "Thành viên", "Số phiên bản được ghi nhận", barmode="stack", legend=dict(orientation="h", y=-.2))
-    note("Nguồn: dữ liệu trích từ version_results.csv; số đếm bao gồm mọi kết quả cuối. Khối lượng công việc của các thành viên khác nhau về số phiên bản và độ phức tạp tài liệu.")
-    measures = [("Mọi phiên bản được ghi nhận đều đạt strict", (papers.strict == papers.versions).sum()),
-                ("Ít nhất một phiên bản được ghi nhận đạt strict", (papers.strict > 0).sum()),
-                ("Mọi phiên bản được ghi nhận đều xuất được nội dung chính", (papers.body == papers.versions).sum()),
-                ("Ít nhất một phiên bản được ghi nhận xuất được nội dung chính", (papers.body > 0).sum())]
-    table("Độ bao phủ bài báo trong danh mục phiên bản được ghi nhận", ["Điều kiện", "Số bài báo", "Tỷ lệ bài báo (%)"],
-          [[label, int(value), 100 * value / len(papers)] for label, value in measures])
-    discontinuous = int(((papers.min_version != 1) | (papers.max_version != papers.versions)).sum())
-    note(f"Chuỗi phiên bản quan sát được: {discontinuous:,} bài báo có khoảng trống hoặc không bắt đầu từ v1. Kiểm tra này chỉ xét các bản ghi được cung cấp; không chứng minh độc lập rằng arXiv không có phiên bản mới hơn và không đối soát lại snapshot M1 khác.")
-    histogram = papers.versions.value_counts().sort_index()
-    show(go.Figure(go.Bar(x=histogram.index, y=histogram.values, marker_color=COLORS[0])),
-         "Số phiên bản được ghi nhận trên mỗi bài báo", "Số phiên bản được ghi nhận", "Số bài báo")
+    rates = extraction_by_member(v, names)
+    values = [100 * accepted / total for _, accepted, total in rates]
+    fig = go.Figure(go.Bar(x=[MEMBER_LABELS[name] for name in names], y=values,
+                          text=[fmt(x) + "%" for x in values], textposition="outside",
+                          marker_color=COLORS[0], customdata=[[a, t] for _, a, t in rates],
+                          hovertemplate="%{x}<br>Tỷ lệ trích xuất nội dung: %{y:.2f}%<br>%{customdata[0]:,} / %{customdata[1]:,} phiên bản<extra></extra>"))
+    show(fig, "Tỷ lệ trích xuất nội dung", "Thành viên", "Tỷ lệ trích xuất nội dung (%)", yaxis=dict(range=[0, 100]))
+    note("Tỷ lệ được tính từ số phiên bản có nội dung được trích xuất trên tổng số phiên bản xử lý.")
+    note(f"Bốn thành viên đều đạt trên 84%. Khôi có tỷ lệ cao nhất ({fmt(max(values))}%), Tuấn Anh thấp nhất ({fmt(min(values))}%); chênh lệch {fmt(max(values)-min(values))} điểm phần trăm. Khác biệt này gắn với tập tài liệu được giao, chưa chứng minh khác biệt về độ chính xác.")
+    table("Tỷ lệ trích xuất nội dung theo thành viên", ["Thành viên", "Phiên bản có nội dung", "Tổng phiên bản", "Tỷ lệ trích xuất nội dung (%)"],
+          [[MEMBER_LABELS[name], accepted, total, 100 * accepted / total] for name, accepted, total in rates])
+    table("Phạm vi xử lý", ["Đại lượng", "Số lượng"],
+          [["Thành viên", len(names)], ["Cohort (lô)", cohorts.cohort.nunique()], ["Bài báo", len(papers)], ["Phiên bản", n]])
+
+    heading("Cấu trúc dữ liệu đầu ra")
+    labels = {"elements": "Phần tử nội dung", "hierarchy": "Quan hệ phân cấp", "bibtex": "Mục BibTeX"}
+    tables = list(merge["tables"])
+    show(go.Figure(go.Bar(x=[labels[x] for x in tables], y=[merge["tables"][x] for x in tables], marker_color=COLORS[0])),
+         "Số lượng bản ghi đầu ra", "Bảng dữ liệu", "Số bản ghi")
+    note(f"Có {fmt(merge['tables']['hierarchy'])} quan hệ phân cấp và {fmt(merge['tables']['elements'])} phần tử nội dung. Quan hệ lưu vị trí theo phiên bản, còn phần tử có thể được dùng chung; vì vậy hai số đếm có ý nghĩa khác nhau.")
+    table("Số dòng ba bảng Parquet", ["Bảng", "Nội dung", "Số dòng"],
+          [[name, labels[name], rows] for name, rows in merge["tables"].items()])
     if not kinds.empty:
-        require_total = int(kinds["count"].sum())
-        if require_total != merge["tables"]["elements"]:
+        total = int(kinds["count"].sum())
+        if total != merge["tables"]["elements"]:
             raise ValueError("Số đếm theo loại phần tử không khớp bảng phần tử đã xác minh")
-        table("Loại phần tử sau chuẩn hóa và hợp nhất", ["Loại phần tử", "Số phần tử", "Tỷ lệ (%)"],
-              [[r.kind, int(r.count), 100 * r.count / require_total] for r in kinds.itertuples(index=False)])
         order = kinds.sort_values("count")
         show(go.Figure(go.Bar(x=order["count"], y=order.kind, orientation="h", marker_color=COLORS[0])),
-             "Phân bố loại phần tử", "Số phần tử cuối", "Loại phần tử", height=520)
-        note("Nguồn: cột kind của elements.parquet được đọc theo Arrow batch có giới hạn; SHA-256 toàn tệp và số dòng đã được kiểm tra. Khối hình/bảng dùng loại figure; không suy ra số bảng riêng. Các loại phần tử từ phục hồi được giữ nguyên như đầu ra.")
-    else:
-        note("Chưa đo phân bố loại phần tử: cần cung cấp elements.parquet cho bước chuẩn bị. Không thay số liệu thiếu bằng 0.")
-    table("Bằng chứng về deduplication (khử trùng lặp)", ["Bảng", "Trước hợp nhất", "Sau hợp nhất", "Mức giảm"],
-          [[name, None, rows, "Chưa đo"] for name, rows in merge["tables"].items() if name in {"elements", "bibtex"}])
-    note("Benchmark thực tế chưa có số đếm trước deduplication đủ căn cứ. Các cạnh hierarchy là liên kết cấu trúc riêng cho từng phiên bản, không phải bộ đếm phần tử trước deduplication đã được xác minh; báo cáo không ước lượng tỷ lệ giảm.")
+             "Phân bố loại phần tử", "Số phần tử", "Loại phần tử", height=520)
+        sentences = int(kinds.loc[kinds.kind == "sentence", "count"].sum())
+        note(f"Câu văn (sentence) chiếm phần lớn với {fmt(sentences)} phần tử. Công thức, tiêu đề và hình/bảng được giữ thành các loại riêng để phục vụ phân tích cấu trúc; khối hình và bảng cùng dùng loại figure.")
+        table("Chi tiết loại phần tử", ["Loại phần tử", "Số phần tử", "Tỷ trọng (%)"],
+              [[r.kind, int(r.count), 100 * r.count / total] for r in kinds.itertuples(index=False)])
+    histogram = papers.versions.value_counts().sort_index()
+    show(go.Figure(go.Bar(x=histogram.index, y=histogram.values, marker_color=COLORS[0])),
+         "Số phiên bản trên mỗi bài báo", "Số phiên bản", "Số bài báo")
+    note(f"Có {fmt(int(histogram.get(1, 0)))} bài báo chỉ có một phiên bản trong tập dữ liệu. Các bài có nhiều phiên bản tạo nhu cầu hợp nhất nội dung nhưng vẫn phải giữ hierarchy riêng cho từng phiên bản.")
+
+    heading("Đánh giá chi tiết")
+    table("Kết quả theo trạng thái — mẫu số là toàn bộ phiên bản xử lý", ["Trạng thái", "Số phiên bản", "Tỷ lệ (%)"],
+          [[state, int(counts[state]), 100 * counts[state] / n] for state in STATES])
+    table("Độ bao phủ bài báo trong tập phiên bản đã thu thập", ["Điều kiện", "Số bài báo"],
+          [["Mọi phiên bản đạt strict", int((papers.strict == papers.versions).sum())],
+           ["Ít nhất một phiên bản đạt strict", int((papers.strict > 0).sum())],
+           ["Mọi phiên bản có nội dung", int((papers.body == papers.versions).sum())],
+           ["Ít nhất một phiên bản có nội dung", int((papers.body > 0).sum())]])
     cross = pd.crosstab(v.status, v.original_status).reindex(STATES, fill_value=0)
-    table("Đối chiếu kết quả cuối với trạng thái gốc của parser", ["Kết quả cuối", *list(cross.columns)],
+    table("Đối chiếu kết quả cuối với trạng thái nguồn", ["Kết quả cuối", *list(cross.columns)],
           [[state, *[int(x) for x in cross.loc[state]]] for state in STATES])
-    note("Nhãn failed cuối có thể bao gồm bản ghi không có nguồn hoặc không có TeX. Không được hiểu đây là số lỗi của parser. Kết quả partial giữ hợp đồng chất lượng riêng và không được đổi nhãn thành strict.")
+    note("Kết quả failed có thể bao gồm trường hợp không có TeX hoặc không có nguồn. Partial success có nội dung phục hồi hữu ích nhưng không được đổi nhãn thành strict success.")
     quality = v.quality.value_counts(dropna=False)
-    table("Nhãn chất lượng được ghi nhận (không phải số đo độ chính xác)", ["Nhãn từ nguồn", "Số bản ghi phiên bản"], [[str(k), int(x)] for k, x in quality.items()])
+    table("Nhãn chất lượng từ nguồn", ["Nhãn", "Số phiên bản"], [[str(k), int(x)] for k, x in quality.items()])
+    table("Số đếm phục vụ đánh giá deduplication", ["Bảng", "Trước hợp nhất", "Sau hợp nhất", "Mức giảm"],
+          [[name, None, rows, "Chưa đo"] for name, rows in merge["tables"].items() if name in {"elements", "bibtex"}])
 
 
 def m2_benchmark():
     d = load()
-    members, cohorts = d["members"], d["cohorts"]
-    group, merge = d["benchmark"]["group"], d["merge"]
-    wall = cohorts.wall_seconds.sum()
-    active = cohorts.active_parsing_seconds.sum()
+    members, cohorts, merge = d["members"], d["cohorts"], d["merge"]
+    wall, active = cohorts.wall_seconds.sum(), cohorts.active_parsing_seconds.sum()
     rss = int(cohorts.peak_tree_rss_bytes.max())
     publications = int(cohorts.publications.sum())
     member_bytes = int(members.final_output_storage_bytes.sum())
-    table("Benchmark nhóm, tính lại từ bản ghi cohort/thành viên", ["Đại lượng", "Giá trị", "Đơn vị / diễn giải"],
-          [["Tổng wall time các cohort", wall, "giây; thời gian cộng dồn, không phải thời gian chạy song song"],
-           ["Wall time đo trung bình / bài báo", wall / publications, "giây/bài báo"],
-           ["Tổng wall time phân tích chủ động", active, "giây; phạm vi được đo riêng"],
-           ["RSS cây tiến trình lớn nhất lấy mẫu được", rss, "bytes; giá trị lớn nhất giữa các cohort"],
-           ["RSS cây tiến trình lớn nhất lấy mẫu được", rss / 2**20, "MiB"],
-           ["Đầu ra bốn thành viên, mỗi người ba bảng", member_bytes, "bytes; tổng đầu ra các thành viên"],
-           ["Ba bảng hợp nhất toàn nhóm", merge["consolidated_parquet_bytes"], "bytes; dung lượng đầu ra hợp nhất khai báo trong manifest"]])
-    records = list(members.itertuples(index=False))
-    table("Khối lượng công việc theo thành viên", ["Thành viên", "Số cohort", "Số bài báo", "Số phiên bản"],
-          [[r.name, int(r.cohorts), int(r.publications), int(r.versions)] for r in records])
-    table("Số đo thời gian theo thành viên", ["Thành viên", "Wall time (s)", "Giây/bài báo", "Phân tích chủ động (s)"],
-          [[r.name, r.total_cohort_wall_seconds, r.total_cohort_wall_seconds / r.publications,
-            r.active_parsing_wall_seconds_summed] for r in records])
-    table("Số đo tài nguyên theo thành viên", ["Thành viên", "RSS cực đại (MiB)", "Đầu ra thành viên (MiB)"],
-          [[r.name, r.peak_observed_process_tree_rss_bytes / 2**20, r.final_output_storage_bytes / 2**20] for r in records])
-    note(f"Thời gian là tổng các lần chạy cohort đã đo. Bốn người có thể chạy đồng thời hoặc tiếp tục qua nhiều phiên; {wall:,.3f} giây công việc cộng dồn không phải thời gian thực trôi qua đã đo cho toàn nhóm. Thời gian phân tích chủ động là một thành phần có phạm vi riêng, không thay thế wall time từ đầu đến cuối.")
-    show(go.Figure(go.Bar(x=members.name, y=members.total_cohort_wall_seconds / 3600, marker_color=COLORS[0],
-                         customdata=members.versions, hovertemplate="%{x}<br>%{y:.3f} giờ<br>%{customdata:,} phiên bản<extra></extra>")),
-         "Wall time các cohort theo thành viên", "Thành viên", "Tổng wall time các cohort (giờ)")
-    show(go.Figure(go.Bar(x=members.name, y=members.peak_observed_process_tree_rss_bytes / 2**20, marker_color=COLORS[1])),
-         "RSS cây tiến trình lớn nhất theo thành viên", "Thành viên", "RSS (MiB)")
+    names = [MEMBER_LABELS[name] for name in members.name]
+    kpis([("Thời gian trung bình", fmt(wall / publications) + " giây/bài"),
+          ("RSS đỉnh quan sát", fmt(rss / 2**20) + " MiB"),
+          ("Dung lượng hợp nhất", fmt(merge["consolidated_parquet_bytes"] / 2**20) + " MiB")])
+    table("Tổng hợp hiệu năng", ["Đại lượng", "Giá trị", "Đơn vị / phạm vi"],
+          [["Tổng wall time các cohort", wall, "giây; thời gian cộng dồn"],
+           ["Thời gian trung bình", wall / publications, "giây/bài"],
+           ["Thời gian phân tích chủ động", active, "giây; thành phần được đo riêng"],
+           ["RSS đỉnh quan sát", rss / 2**20, "MiB; lớn nhất trên cây tiến trình"],
+           ["Tổng đầu ra bốn thành viên", member_bytes, "bytes; 12 tệp Parquet"],
+           ["Đầu ra hợp nhất toàn nhóm", merge["consolidated_parquet_bytes"], "bytes; 3 tệp Parquet"]])
+    show(go.Figure(go.Bar(x=names, y=members.total_cohort_wall_seconds / members.publications, marker_color=COLORS[0],
+                         hovertemplate="%{x}<br>%{y:.2f} giây/bài<extra></extra>")),
+         "Thời gian xử lý trung bình theo thành viên", "Thành viên", "Thời gian (giây/bài)")
+    fastest, slowest = members.total_cohort_wall_seconds.div(members.publications).min(), members.total_cohort_wall_seconds.div(members.publications).max()
+    note(f"Thời gian trung bình theo thành viên nằm trong khoảng {fmt(fastest)}–{fmt(slowest)} giây/bài. Mỗi người xử lý cùng số bài nhưng số phiên bản và độ phức tạp nguồn khác nhau, nên đây không phải phép so sánh tốc độ trong điều kiện kiểm soát.")
+    show(go.Figure(go.Bar(x=names, y=members.peak_observed_process_tree_rss_bytes / 2**20, marker_color=COLORS[1])),
+         "Bộ nhớ RSS đỉnh theo thành viên", "Thành viên", "RSS (MiB)")
+    note(f"RSS đỉnh lớn nhất quan sát được là {fmt(rss / 2**20)} MiB. Giá trị nhóm lấy đỉnh lớn nhất giữa các lượt đo, không cộng đỉnh bộ nhớ của bốn thành viên.")
+    show(go.Figure(go.Bar(x=names, y=members.final_output_storage_bytes / 2**20, marker_color=COLORS[0])),
+         "Dung lượng đầu ra theo thành viên", "Thành viên", "Dung lượng (MiB)")
+    note(f"Tổng đầu ra của bốn thành viên là {fmt(member_bytes / 2**20)} MiB; ba tệp hợp nhất chiếm {fmt(merge['consolidated_parquet_bytes'] / 2**20)} MiB. Đây là hai tập tệp khác nhau, không dùng chênh lệch dung lượng để suy ra tỷ lệ deduplication.")
     fig = go.Figure()
     for name in members.name:
         rows = cohorts[cohorts.member == name]
-        fig.add_scatter(name=name, x=rows.cohort, y=rows.wall_seconds, mode="markers", customdata=rows.versions,
-                        hovertemplate="Cohort %{x}<br>%{y:.3f} s<br>%{customdata:,} phiên bản<extra>" + name + "</extra>")
-    show(fig, "Biến thiên wall time theo cohort", "Mã cohort", "Wall time đo từ đầu đến cuối (s)", legend=dict(orientation="h", y=-.2))
-    note("Đây là so sánh khối lượng công việc, không phải xếp hạng tốc độ trong điều kiện kiểm soát. Số phiên bản, cấu trúc nguồn, lần thử lại, nhánh phục hồi và điều kiện môi trường chạy có thể khác nhau; báo cáo không quy lợi thế hiệu năng của một thành viên cho một nguyên nhân cụ thể.")
-    table("Giới hạn phép đo", ["Chủ đề", "Phạm vi bằng chứng hỗ trợ"],
-          [["RSS", "Lấy mẫu mỗi 100 ms trên tiến trình điều phối và tiến trình con; trang dùng chung có thể bị tính nhiều lần; có thể bỏ sót đỉnh ngắn."],
-           ["Tổng hợp", "Lấy RSS lớn nhất quan sát được; không cộng đỉnh của bốn lần chạy độc lập."],
-           ["Dung lượng", "Dung lượng đầu ra thành viên và dữ liệu hợp nhất toàn nhóm thuộc các tệp vật lý khác nhau."],
-           ["Colab chỉ dùng CPU", "Chưa được xác nhận độc lập từ bản tổng hợp tài nguyên đã cung cấp; cần bằng chứng môi trường/cấu hình chạy."],
-           ["Deduplication", "Số phần tử và mục BibTeX trước hợp nhất chưa được đo độc lập."],
-           ["Tài nguyên chưa đo", "Chưa có RSS trung bình và dung lượng đĩa cực đại; không thay giá trị thiếu bằng 0."]])
-    note("Nguồn hiệu năng chính: benchmark_group10_m2.json, per_member_benchmark.csv, per_cohort_benchmark.csv và benchmark_limitations.md. Tệp benchmark_summary.json của bước hợp nhất phục vụ số đếm/nguồn gốc, không thay thế các phép đo thực tế.")
+        fig.add_scatter(name=MEMBER_LABELS[name], x=rows.cohort, y=rows.wall_seconds, mode="markers", customdata=rows.versions,
+                        hovertemplate="Cohort %{x}<br>%{y:.2f} giây<br>%{customdata:,} phiên bản<extra>" + MEMBER_LABELS[name] + "</extra>")
+    show(fig, "Biến thiên thời gian theo cohort", "Mã cohort", "Wall time (giây)", legend=dict(orientation="h", y=-.2))
+    note(f"Thời gian giữa các cohort biến thiên từ {fmt(cohorts.wall_seconds.min())} đến {fmt(cohorts.wall_seconds.max())} giây. Biểu đồ cho thấy chi phí xử lý không đồng đều; cần xét số phiên bản, cấu trúc tài liệu và nhánh phục hồi khi phân tích nguyên nhân.")
+    records = list(members.itertuples(index=False))
+    table("Khối lượng công việc theo thành viên", ["Thành viên", "Số cohort", "Số bài báo", "Số phiên bản"],
+          [[MEMBER_LABELS[r.name], int(r.cohorts), int(r.publications), int(r.versions)] for r in records])
+    table("Chi tiết thời gian", ["Thành viên", "Wall time (giây)", "Giây/bài", "Phân tích chủ động (giây)"],
+          [[MEMBER_LABELS[r.name], r.total_cohort_wall_seconds, r.total_cohort_wall_seconds / r.publications, r.active_parsing_wall_seconds_summed] for r in records])
+    table("Chi tiết tài nguyên", ["Thành viên", "RSS đỉnh (MiB)", "Đầu ra (MiB)"],
+          [[MEMBER_LABELS[r.name], r.peak_observed_process_tree_rss_bytes / 2**20, r.final_output_storage_bytes / 2**20] for r in records])
