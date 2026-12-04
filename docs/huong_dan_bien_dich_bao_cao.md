@@ -27,7 +27,9 @@ source .venv/bin/activate
 pip install -r report_book/requirements.txt
 ```
 
-Tệp `report_book/requirements.txt` chứa Jupyter Book 2.1.7 cùng các thư viện pandas, matplotlib, seaborn và ipykernel để chạy các sổ tay phân tích khi biên dịch.
+Tệp `report_book/requirements.txt` chỉ ghim Jupyter Book 2.1.7, tức bộ công cụ dựng trang. Bước dựng trang hiển thị sổ tay theo phần kết quả đã lưu sẵn và không thực thi lại mã, nên pandas, matplotlib, seaborn và ipykernel không cần cho bước này.
+
+Muốn chạy lại các sổ tay phân tích hoặc dựng lại poster, cài thêm bằng tệp `requirements.txt` ở thư mục gốc kho mã nguồn. Quy trình dựng poster, thứ tự bốn bước và danh sách kiểm tra nằm trong `poster/CHECKLIST.md`.
 
 ## 3. Biên dịch HTML cục bộ
 
