@@ -1,59 +1,70 @@
-# Đồ án arXiv — Group 10
+# Đồ án arXiv, Nhóm 10
 
-*Báo cáo học phần Introduction to Data Science — HCMUS*
+*Báo cáo học phần Nhập môn Khoa học Dữ liệu, Khoa Công nghệ Thông tin, Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM*
 
-Nhóm 10 thực hiện đồ án xử lý dữ liệu bài báo khoa học từ arXiv. Đồ án gồm ba giai đoạn: thu thập dữ liệu, phân tích và chuẩn hóa nội dung, sau đó đối chiếu thông tin tài liệu tham khảo.
+## 1. Bài toán và mục tiêu dự án
 
-Báo cáo trình bày cách nhóm thực hiện từng giai đoạn, những vấn đề gặp phải trong quá trình triển khai và kết quả thực nghiệm tương ứng.
+Kho lưu trữ mở arXiv chứa hơn hai triệu bài báo khoa học thuộc các ngành toán học, vật lý và khoa học máy tính. Đồ án này tiếp cận trực tiếp mã nguồn LaTeX của từng bài báo thay vì chỉ lấy tệp PDF.
 
-## Thành viên nhóm
+Mục tiêu của đồ án gồm ba giai đoạn:
 
-- **Nguyễn Văn Toàn** — MSSV 24120232
-- **Trần Văn Tấn Khôi** — MSSV 24120010
-- **Lê Thành Đạt** — MSSV 24120035
-- **Trương Tuấn Anh** — MSSV 24120260
+1. Giai đoạn 1, Thu thập dữ liệu: Thu thập mọi phiên bản công bố của các bài báo được giao, tải mã nguồn LaTeX, lọc bỏ tệp ảnh để giảm dung lượng, và lấy dữ liệu trích dẫn qua API của Semantic Scholar.
+2. Giai đoạn 2, Phân tích cú pháp và chuẩn hóa: Lần theo đường biên dịch của tài liệu LaTeX đa tệp, chuyển văn bản thành cây phân cấp, chuẩn hóa biểu thức toán, chuyển `\bibitem` thành BibTeX, và khử trùng lặp qua các phiên bản.
+3. Giai đoạn 3, Đối sánh trích dẫn: Xuất dữ liệu sang các bảng Parquet theo chuẩn Hugging Face Datasets, huấn luyện mô hình học máy để nối từng mục BibTeX với định danh arXiv tương ứng, đánh giá bằng độ đo MRR@5, và trình bày áp phích khổ A2.
 
-## Tổng quan đồ án
+Báo cáo này là sản phẩm chung cho hai giai đoạn đầu. Toàn bộ bảng và hình trong báo cáo sinh trực tiếp khi biên dịch từ sổ tính phân tích, không dùng ảnh chụp.
 
-Đồ án được chia thành ba milestone:
+## 2. Sơ đồ quy trình xử lý tổng thể
 
-1. **Milestone 1 — Data Crawling:** Thu thập thông tin bài báo từ arXiv, các phiên bản được công bố, tệp nguồn TeX/BibTeX và dữ liệu tham khảo cần thiết.
-2. **Milestone 2 — Parsing & Standardization:** Phân tích cấu trúc nội dung LaTeX/BibTeX, chuẩn hóa dữ liệu và xử lý sự khác biệt giữa các phiên bản.
-3. **Milestone 3 — Reference Matching:** Xây dựng phương pháp đối chiếu các mục tài liệu tham khảo trong BibTeX với thông tin tham chiếu tương ứng.
+Quy trình xử lý của đồ án gồm bốn bước nối tiếp nhau:
 
-Dữ liệu thu thập ở M1 là đầu vào cho quá trình xử lý ở M2 và đối chiếu tham khảo ở M3.
+```{mermaid}
+flowchart LR
+    A["1. Thu thập Giai đoạn 1<br/>Khám phá ID và vN<br/>Tải tệp TeX và Bib<br/>Semantic Scholar"] --> B["2. Phân tích cú pháp Giai đoạn 2<br/>Tệp gốc document<br/>Đệ quy include<br/>Dựng cây phân cấp"]
+    B --> C["3. Chuẩn hóa Giai đoạn 2<br/>Dọn dẹp định dạng<br/>Chuẩn hóa toán<br/>Khử trùng lặp"]
+    C --> D["4. Đối sánh Giai đoạn 3<br/>Gán nhãn dữ liệu<br/>Trích chọn đặc trưng<br/>Đánh giá MRR@5"]
+```
 
-## Phạm vi thực hiện Milestone 1
+Dữ liệu đầu ra của Giai đoạn 1 là đầu vào cho bước phân tích cú pháp ở Giai đoạn 2. Dữ liệu sau khi chuẩn hóa và khử trùng lặp ở Giai đoạn 2 kết hợp với bảng tham chiếu ở Giai đoạn 1 để làm đầu vào cho mô hình học máy ở Giai đoạn 3.
 
-Nhóm được phân công **bốn khoảng arXiv ID**, mỗi thành viên phụ trách một khoảng gồm 5.000 ID, tương ứng **20.000 ID ứng viên**.
+## 3. Thành viên nhóm và phạm vi phân công
 
-Đây là số lượng ID cần kiểm tra, không phải số bài báo chắc chắn tồn tại. Số bài hợp lệ, số phiên bản và kết quả thu thập sẽ được thống kê từ dữ liệu thực tế.
+Nhóm 10 gồm bốn thành viên. Phạm vi nghiên cứu thực nghiệm của đề tài bao gồm bốn khoảng số hiệu arXiv liên tục, mỗi thành viên phụ trách theo dõi 5.000 số hiệu, tổng quy mô khảo sát đạt 20.000 vị trí ID ứng viên:
 
-Chi tiết các khoảng ID được trình bày tại [M1 — Mục tiêu và phạm vi](m1/index.md).
+| **Thành viên** | **Khoảng arXiv ID** | **Số vị trí ID** | **Nhiệm vụ chính** |
+| :--- | :--- | :--- | :--- |
+| Trương Tuấn Anh | từ 2501.02642 đến 2501.07641 | 5.000 | Kiến trúc báo cáo Jupyter Book, trực quan hóa dữ liệu và tích hợp đường ống đánh giá |
+| Nguyễn Văn Toàn | từ 2502.08235 đến 2502.13234 | 5.000 | Quản lý dải ID, hợp đồng lưu trữ M1, HTTP client, trích xuất nguồn TeX, Semantic Scholar client và Batch/Benchmark Runner |
+| Lê Thành Đạt | từ 2507.16659 đến 2507.21658 | 5.000 | Thiết kế tập mẫu tất định (`pilot_10`, `pilot_500`) và bộ đo tài nguyên nền tảng (`benchmark.py`) |
+| Trần Văn Tấn Khôi | từ 2508.07872 đến 2508.12871 | 5.000 | Kiểm thử quy trình thu thập thực nghiệm, vận hành phiên đo trên Google Colab và kiểm toán dữ liệu |
 
-:::{admonition} Tiến độ hiện tại
-:class: note
+Con số 20.000 là số vị trí cần kiểm tra trên arXiv, không phân biệt chuyên ngành, và không phải số bài báo chắc chắn tồn tại. Trên thực tế, một số vị trí chưa được cấp phát hoặc bài báo đã bị rút. Mỗi bài báo tồn tại lại có thể có nhiều phiên bản. Do đó, số vị trí ID ứng viên, số bài báo hợp lệ và tổng số phiên bản là ba số đo khác nhau.
 
-Nhóm đã xây dựng và kiểm thử các thành phần quản lý ID, tra cứu thông tin bài báo và phiên bản, tải tệp nguồn, lưu trữ dữ liệu và hỗ trợ tiếp tục công việc sau khi bị gián đoạn. Một số chức năng đã được kiểm tra với dữ liệu thật từ arXiv.
+## 4. Mục lục báo cáo
 
-Quá trình thu thập trên toàn bộ phạm vi được giao vẫn đang được thực hiện. Thống kê corpus và kết quả benchmark cuối trên Google Colab sẽ được bổ sung sau khi có dữ liệu và log chạy thực tế.
-:::
+Báo cáo gồm hai phần nội dung và một phụ lục:
 
-## Nội dung báo cáo
+Phần 1: Giai đoạn 1, Thu thập dữ liệu
+- 01. Tổng quan và phạm vi thu thập: Quy trình 5 pha trên runtime chốt `1fb4f6f`/`f08804f`, phạm vi 20.000 vị trí ID, cấu trúc lưu trữ `contract_version = 2` và lược đồ hai bảng `papers`, `references` (`m1-tables-v3`).
+- 02. Khám phá bài báo và danh sách phiên bản: So sánh các phương thức tiếp cận, khảo sát thực nghiệm 100 ID, bóc tách Atom XML lô 20 và xác định mọi phiên bản.
+- 03. Thu thập và trích xuất mã nguồn LaTeX: Tải gói nguồn từ `export.arxiv.org/src/`, nhận diện đa định dạng (`zip-signature-v1`, `html-submission-v1`), lọc ảnh, ngoại lệ `bbl-exception-v1`, bản ghi rỗng/404 và chính sách `source-extract-v2`.
+- 04. Thu thập tài liệu tham khảo: Chiến lược `batch_m1` trên Semantic Scholar Graph API kèm fallback phân trang, xác minh danh tính (`s2_merged_arxiv_record_v1`, `s2_foreign_arxiv_record_v1`, `s2_other_arxiv_record_v1`), quy ước `ref_submission_date` và cổng xuất chính thức.
+- 05. Khả năng chịu lỗi và kiên cố lưu trữ: Phân loại lỗi, bộ điều tiết đơn điệu, backoff tỷ lệ vàng/hàm mũ, `auto_resume_429`, khóa một writer, nhiều phiên Colab nối tiếp, phục hồi đa tầng kèm kiểm tra SHA-256.
+- 08. Tham số và cơ chế đã chọn: Cấu hình tham số vận hành M1, giới hạn an toàn, cơ chế điều tiết mạng và phục hồi phiên.
+- 06. Thống kê dữ liệu: Năm chỉ số theo đề bài theo từng thành viên và toàn nhóm (kèm tử số, mẫu số, đơn vị) cùng các biểu đồ phân bố phiên bản, dung lượng và nguồn trích dẫn.
+- 07. Đánh giá hiệu năng: Kết quả đo theo phiên và tổng hợp toàn nhóm trên Google Colab CPU, bao gồm thời gian chờ retry/delay, RAM và dung lượng đĩa.
 
-**Milestone 1 — Data Crawling**
+Phần 2: Giai đoạn 2, Phân tích cú pháp và chuẩn hóa
+- 01. Tổng quan và cấu trúc dữ liệu: Mục tiêu cấu trúc hóa, cơ chế kho lưu trữ chung, và lược đồ ba bảng `elements`, `hierarchy`, `bibtex`.
+- 02. Quy trình phân tích cú pháp và khử trùng lặp: Thuật toán dò đường biên dịch đa tệp, dựng cây với ba dạng nút lá, chuẩn hóa toán, và khử trùng lặp hai cấp độ.
+- 03. Thống kê kết quả phân tích cú pháp: Tỷ lệ bóc tách thành công, độ giảm phần tử sau khử trùng lặp, và phân loại lỗi cú pháp.
+- 04. Đánh giá hiệu năng bộ phân tích cú pháp: Thời gian phân tích mỗi bài báo và mức dùng tài nguyên máy tính.
 
-- [Mục tiêu và phạm vi](m1/index.md)
-- [Phương pháp thu thập dữ liệu](m1/method.md)
-- [Kết quả thu thập](m1/results.md)
-- [Đánh giá hiệu năng (Benchmark)](m1/benchmark.md)
+Phần cuối:
+- Phụ lục: Hướng dẫn chạy lại quy trình thu thập trên Colab CPU, cấu hình môi trường, và danh mục tài liệu tham khảo.
 
-**Milestone 2 — Parsing & Standardization**
+## 5. Liên kết tài nguyên dự án
 
-- [Tổng quan Milestone 2](m2/index.md)
-
-**Tài liệu liên quan**
-
-- [Tài liệu tham khảo](sources.md)
-- [Repository mã nguồn](https://github.com/Toan-ten/Arxiv-Project-Group10)
-- [Repository báo cáo](https://github.com/Toan-ten/Arxiv-Project-Group10-Report)
+- Kho mã nguồn: https://github.com/Toan-ten/Arxiv-Project-Group10
+- Kho báo cáo: https://github.com/Toan-ten/Arxiv-Project-Group10-Report
+- Đề bài gốc: https://hcmus-cs-ta.github.io/lab-book/intro-ds/statement/
