@@ -1,29 +1,29 @@
-# Milestone 2: hierarchical parsing and standardization
+# Giai đoạn 2: Phân tích cấu trúc phân cấp và chuẩn hóa
 
-Milestone 2 turns each publication's multi-version LaTeX sources into reusable content elements, a version-specific hierarchy and unified bibliography records. This chapter reports Group 10's completed consolidated export and its actual measured benchmark. The M1 chapters are preserved as a separate snapshot and analysis.
+Giai đoạn 2 chuyển mã nguồn LaTeX qua nhiều phiên bản của mỗi bài báo thành các phần tử nội dung có thể tái sử dụng, cây phân cấp (hierarchy) riêng cho từng phiên bản và các bản ghi tài liệu tham khảo đã hợp nhất. Chương này trình bày bộ dữ liệu hợp nhất đã hoàn tất của Nhóm 10 cùng kết quả đo hiệu năng (benchmark) thực tế. Các chương M1 được giữ nguyên như một snapshot và phần phân tích riêng.
 
-## Scope and evidence
+## Phạm vi và bằng chứng
 
-The input scope is cohorts **0001–0200**, partitioned into four non-overlapping member ranges. The preparation step checks every cohort ID, publication/version identity, member assignment and numerical aggregate across the supplied CSV/JSON files. The statistics and performance pages calculate their tables and figures during compilation from a compact, integrity-checked projection of those sources.
+Phạm vi đầu vào gồm các lô (cohort) **0001–0200**, được chia thành bốn khoảng không chồng lấn cho các thành viên. Bước chuẩn bị kiểm tra từng mã cohort, định danh bài báo/phiên bản, phân công thành viên và các số liệu tổng hợp giữa những tệp CSV/JSON được cung cấp. Các trang thống kê và hiệu năng tính bảng, biểu đồ trong quá trình biên dịch từ một gói dữ liệu trích gọn đã kiểm tra tính toàn vẹn.
 
-The primary sources are the [final group export](https://drive.google.com/drive/folders/1vVUHn52LH-GTjs_nr-P5vyKgGnDXkEsZ), under `merged-m2-group10-full-cohorts-0001-0200/`, and the [measured benchmark](https://drive.google.com/drive/folders/1Aon9BATTTOSKaKxECLxxwyzPiZXMp9Tq). `GROUP_MERGE_COMPLETE.json` is matched to the SHA-256 of `manifest.json`; referenced source files are checked before preparing report inputs.
+Nguồn chính là [bộ dữ liệu cuối của nhóm](https://drive.google.com/drive/folders/1vVUHn52LH-GTjs_nr-P5vyKgGnDXkEsZ), trong `merged-m2-group10-full-cohorts-0001-0200/`, và [kết quả đo benchmark](https://drive.google.com/drive/folders/1Aon9BATTTOSKaKxECLxxwyzPiZXMp9Tq). `GROUP_MERGE_COMPLETE.json` được đối chiếu với SHA-256 của `manifest.json`; các tệp nguồn được tham chiếu cũng được kiểm tra trước khi chuẩn bị đầu vào cho báo cáo.
 
-:::{important} Structural verification is a bounded claim
-The merge marker states `verified=true`, while the merged summary states `dataset_ready=false`. The merge's verification scope covers source markers/metadata, schema, row counts, CSV/JSON consistency and copied bytes. Cohort ZIP verification is inherited from member processing and was not independently repeated by the report. Neither flag certifies complete semantic interpretation of every paper. Partial results remain partial.
+:::{important} Xác minh cấu trúc có phạm vi giới hạn
+Tệp đánh dấu hợp nhất ghi `verified=true`, trong khi bản tổng hợp ghi `dataset_ready=false`. Phạm vi xác minh của bước hợp nhất gồm các tệp đánh dấu/siêu dữ liệu nguồn, schema, số dòng, tính nhất quán CSV/JSON và các byte được sao chép. Việc xác minh ZIP của từng cohort được kế thừa từ quá trình xử lý của thành viên; báo cáo không lặp lại kiểm tra này một cách độc lập. Hai cờ trên đều không chứng nhận mọi bài báo đã được diễn giải đầy đủ, đúng ngữ nghĩa. Kết quả một phần vẫn được giữ ở mức một phần.
 :::
 
-## Processing architecture
+## Kiến trúc xử lý
 
-![M2 processing: verified source evidence, bounded root/include processing, strict and partial paths, bibliography aliases, union, validation and export.](pipeline.svg)
+![Quy trình M2: bằng chứng nguồn đã xác minh, xử lý root/include trong phạm vi hỗ trợ, các nhánh strict và partial, bí danh tài liệu tham khảo, hợp nhất, kiểm tra và xuất dữ liệu.](pipeline.svg)
 
-The native parser constructs a strict interpretation when supported LaTeX semantics can be established. A separate, opt-in recovery/coverage-first path consumes paired source and strict evidence. It can retain useful body regions without weakening the strict success gate. Final records therefore distinguish `strict_success`, `partial_success`, `failed` and `diagnostic_only`.
+Bộ phân tích gốc tạo kết quả strict khi có thể xác lập ngữ nghĩa LaTeX trong phạm vi hỗ trợ. Một nhánh phục hồi/coverage-first riêng, chỉ bật khi được lựa chọn, sử dụng cặp bằng chứng nguồn và kết quả strict. Nhánh này có thể giữ lại các vùng nội dung chính hữu ích mà không nới lỏng điều kiện strict success. Vì vậy, bản ghi cuối phân biệt `strict_success` (thành công theo điều kiện nghiêm ngặt), `partial_success` (thành công một phần), `failed` (không đạt) và `diagnostic_only` (chỉ có thông tin chẩn đoán).
 
-## Three exported tables
+## Ba bảng đầu ra
 
-- **elements:** publication-scoped content records with `element_id`, `arxiv_id`, `kind` and `content`. Normalized repeated content can share an ID across versions. Document roots retain version identity where required by the implementation.
-- **hierarchy:** version-specific links with `arxiv_id`, `version`, `element_id` and `parent_id`. Reusing an element does not erase its position in each version's tree.
-- **bibtex:** publication-scoped references with a canonical `citation_key`, type and available bibliographic fields. Missing title, authors, year, DOI, journal or URL are retained as missing rather than guessed.
+- **elements:** các bản ghi nội dung trong phạm vi một bài báo, gồm `element_id`, `arxiv_id`, `kind` và `content`. Nội dung lặp sau chuẩn hóa có thể dùng chung định danh qua các phiên bản. Nút gốc tài liệu vẫn giữ định danh phiên bản khi cách triển khai yêu cầu.
+- **hierarchy:** các liên kết riêng cho từng phiên bản, gồm `arxiv_id`, `version`, `element_id` và `parent_id`. Tái sử dụng một phần tử không làm mất vị trí của nó trong cây của mỗi phiên bản.
+- **bibtex:** tài liệu tham khảo trong phạm vi một bài báo, với `citation_key` chuẩn, loại mục và các trường thư mục hiện có. Tiêu đề, tác giả, năm, DOI, tạp chí hoặc URL bị thiếu vẫn được giữ là thiếu, không phỏng đoán.
 
-The inspected native Arrow schema makes identity fields non-null; `elements.content` and bibliography descriptive fields can be nullable. Validation checks exact columns, identities, ownership, hierarchy links/cycles and bibliography keys before writing and reading back the tables.
+Arrow schema gốc được rà soát yêu cầu các trường định danh không được null; `elements.content` và các trường mô tả tài liệu tham khảo có thể null. Bước kiểm tra xác nhận đúng các cột, định danh, quan hệ sở hữu, liên kết/chu trình hierarchy và khóa tài liệu tham khảo trước khi ghi rồi đọc lại các bảng.
 
-Continue with [methodology](02-pipeline.md), [dataset statistics](03-statistics.ipynb), [performance](04-benchmark.ipynb), [limitations](05-limitations.md) and [reproducibility](data-contract.md).
+Xem tiếp [phương pháp](02-pipeline.md), [thống kê dữ liệu](03-statistics.ipynb), [hiệu năng](04-benchmark.ipynb), [giới hạn](05-limitations.md) và [hướng dẫn tái lập](data-contract.md).

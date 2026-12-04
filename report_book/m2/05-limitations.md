@@ -1,37 +1,37 @@
-# Limitations, reproducibility and discussion
+# Giới hạn, khả năng tái lập và thảo luận
 
-## Structural verification versus semantic correctness
+## Xác minh cấu trúc và độ đúng ngữ nghĩa
 
-The final group export is complete for the documented cohort scope and carries a verified merge marker. Its summary still declares `dataset_ready=false`. The marker's bounded verification scope must not be expanded into a claim that all LaTeX has been interpreted correctly or that every publication has a strict body parse.
+Bộ dữ liệu cuối của nhóm đã đầy đủ trong phạm vi cohort được công bố và có tệp đánh dấu hợp nhất đã xác minh. Bản tổng hợp vẫn khai báo `dataset_ready=false`. Phạm vi xác minh giới hạn của tệp đánh dấu không được mở rộng thành khẳng định rằng toàn bộ LaTeX đã được diễn giải đúng hoặc mọi bài báo đều có nội dung chính được phân tích strict.
 
-Four final outcomes are kept separate. Strict success is the native parser's accepted path. Partial success includes useful recovered body content under a weaker contract. Failed records include different original conditions, including valid no-TeX/source-unavailable cases. Diagnostic-only records have evidence but no qualifying exported body. The statistics chapter displays their original-status cross-tabulation so these meanings remain visible.
+Bốn kết quả cuối được giữ riêng. Strict success là nhánh được parser gốc chấp nhận theo điều kiện nghiêm ngặt. Partial success gồm nội dung chính hữu ích được phục hồi theo hợp đồng yếu hơn. Các bản ghi failed bao gồm nhiều trạng thái gốc khác nhau, kể cả trường hợp không có TeX hợp lệ hoặc không có nguồn. Bản ghi diagnostic-only có bằng chứng nhưng không có nội dung chính xuất ra đạt điều kiện. Chương thống kê trình bày bảng chéo với trạng thái gốc để làm rõ các ý nghĩa này.
 
-## Recovery and representation limits
+## Giới hạn của phục hồi và biểu diễn
 
-Unknown macros, dynamic package behavior, ambiguous roots, unsupported environments and heterogeneous bibliography formats remain sources of incomplete interpretation. Recovery may retain opaque or literal source spans in sidecars instead of claiming they are normalized prose. A partial body is not a complete reading of the document, and unresolved citation diagnostics are not automatically resolved by the bibliography union.
+Macro chưa biết, hành vi động của package, tệp gốc mơ hồ, môi trường ngoài phạm vi hỗ trợ và định dạng tài liệu tham khảo không đồng nhất vẫn có thể khiến việc diễn giải chưa đầy đủ. Bước phục hồi có thể giữ các đoạn nguồn không diễn giải được hoặc literal trong tệp phụ (sidecar), thay vì coi chúng là văn bản đã chuẩn hóa. Nội dung chính partial không phải cách đọc đầy đủ tài liệu; các chẩn đoán trích dẫn chưa giải quyết cũng không tự được xử lý nhờ hợp nhất tài liệu tham khảo.
 
-The `quality` field is a source label, not a measured accuracy score. The group merge does not supply a manually annotated semantic evaluation set. No precision/recall or correctness percentage is invented from structural validation.
+Trường `quality` là nhãn từ nguồn, không phải điểm độ chính xác đã đo. Bộ dữ liệu hợp nhất không cung cấp tập đánh giá ngữ nghĩa được gán nhãn thủ công. Báo cáo không tạo ra precision/recall hoặc tỷ lệ đúng từ kết quả kiểm tra cấu trúc.
 
-Publication-level coverage is computed over the version records actually supplied. A contiguous sequence from v1 to the largest recorded revision does not prove that no later revision existed outside the snapshot. M1 and M2 snapshots may represent different collection stages; the report does not silently overwrite or reconcile M1 results.
+Độ bao phủ ở cấp bài báo được tính trên những bản ghi phiên bản thực sự được cung cấp. Chuỗi liên tục từ v1 đến phiên bản lớn nhất được ghi nhận không chứng minh rằng bên ngoài snapshot không có phiên bản mới hơn. Snapshot M1 và M2 có thể thuộc các giai đoạn thu thập khác nhau; báo cáo không âm thầm ghi đè hoặc đối soát lại kết quả M1.
 
-## Benchmark interpretation
+## Diễn giải benchmark
 
-The primary benchmark is reconstructed from measured per-cohort and per-member records. Summed cohort wall time measures accumulated work; it is not the elapsed duration of four parallel member sessions. Differences in version count, document structure, retries, recovery and hardware/runtime conditions limit causal comparisons between members.
+Benchmark chính được tái lập từ các bản ghi đo thực tế theo cohort và thành viên. Tổng wall time của các cohort đo lượng thời gian công việc cộng dồn; đây không phải thời gian thực trôi qua khi bốn thành viên chạy song song. Khác biệt về số phiên bản, cấu trúc tài liệu, lần thử lại, phục hồi và điều kiện phần cứng/môi trường chạy hạn chế việc so sánh nguyên nhân hiệu năng giữa các thành viên.
 
-RSS is sampled every 100 ms across the coordinator and descendants. Shared pages may be counted more than once and short peaks may be missed. The group statistic is the maximum observed sample, not a sum of independent peaks or an exact system-wide memory maximum. Average memory and peak disk usage are not available.
+RSS được lấy mẫu mỗi 100 ms trên tiến trình điều phối và các tiến trình con. Trang bộ nhớ dùng chung có thể bị tính nhiều lần và đỉnh ngắn có thể bị bỏ sót. Thống kê của nhóm là mẫu lớn nhất quan sát được, không phải tổng các đỉnh độc lập hoặc mức bộ nhớ cực đại chính xác của toàn hệ thống. Chưa có số đo bộ nhớ trung bình và dung lượng đĩa cực đại.
 
-The storage sum for twelve member-output files differs from the storage of the three consolidated group files. Their scopes and units are reported separately. CPU-only Google Colab execution is not independently established by the supplied resource summaries; runtime configuration evidence is still required.
+Tổng dung lượng của mười hai tệp đầu ra thành viên khác với dung lượng của ba tệp hợp nhất toàn nhóm. Phạm vi và đơn vị được báo cáo riêng. Các bản tổng hợp tài nguyên được cung cấp chưa xác nhận độc lập điều kiện chạy Google Colab chỉ dùng CPU; vẫn cần bằng chứng cấu hình môi trường chạy.
 
-## Missing deduplication instrumentation
+## Các phép đo deduplication còn thiếu
 
-Before-deduplication element and bibliography counts were not independently measured. Hierarchy edges cannot be used as a substitute without proving the relationship between version-local occurrences, structural nodes and deduplicated elements. Bibliography recovery also makes strict-only per-version counters an incomplete denominator.
+Số phần tử và mục tài liệu tham khảo trước deduplication (khử trùng lặp) chưa được đo độc lập. Không thể dùng số cạnh hierarchy để thay thế khi chưa chứng minh quan hệ giữa số lần xuất hiện trong từng phiên bản, nút cấu trúc và phần tử sau deduplication. Việc phục hồi tài liệu tham khảo cũng khiến các bộ đếm chỉ dựa trên strict của từng phiên bản không tạo thành mẫu số đầy đủ.
 
-A future run should record, for the same closed publication/version scope, normalized occurrences before identity allocation, accepted distinct union rows, bibliography entries from all admitted sources, rejected/unresolved records and the exact parser/recovery fingerprints. These counters must be recorded prospectively or reconstructed from defensible complete intermediate evidence, not extrapolated from final storage size.
+Lần chạy sau cần ghi nhận, trên cùng một phạm vi bài báo/phiên bản đã chốt, số lần xuất hiện sau chuẩn hóa nhưng trước khi gán định danh, số dòng hợp nhất phân biệt được chấp nhận, mục tài liệu tham khảo từ mọi nguồn được tiếp nhận, bản ghi bị loại/chưa giải quyết và dấu vân tay parser/phục hồi chính xác. Các bộ đếm phải được ghi ngay khi chạy hoặc tái dựng từ bằng chứng trung gian đầy đủ, có căn cứ; không ngoại suy từ dung lượng đầu ra cuối.
 
-## Reproduction boundary
+## Phạm vi tái lập
 
-The report preparation step verifies available source checksums, reconciles CSV/JSON identities and counters and produces a small path-free bundle. It reads only the `kind` column in bounded batches when `elements.parquet` is supplied. The report's checked-in bundle supports offline CI without downloading large Parquet or private Drive files.
+Bước chuẩn bị báo cáo xác minh checksum nguồn hiện có, đối soát định danh và số đếm CSV/JSON, rồi tạo gói nhỏ không chứa đường dẫn riêng. Khi có `elements.parquet`, bước này chỉ đọc cột `kind` theo batch có giới hạn. Gói được đưa vào Git hỗ trợ CI ngoại tuyến mà không tải Parquet lớn hoặc tệp Drive riêng tư.
 
-For this report, the full `elements.parquet` SHA-256 and row count were independently checked. Other table row totals are cross-checked between the group marker, manifest, member metadata and benchmark records; those full Parquet bytes and underlying cohort ZIPs were not independently rehashed by this report. This limitation is recorded explicitly rather than hidden by the word verified.
+Trong lần lập báo cáo này, SHA-256 của toàn bộ `elements.parquet` và số dòng đã được kiểm tra độc lập. Tổng số dòng của các bảng khác được đối chiếu giữa tệp đánh dấu nhóm, manifest, siêu dữ liệu thành viên và bản ghi benchmark; báo cáo chưa tính lại hash độc lập trên toàn bộ các Parquet đó và ZIP cohort gốc. Giới hạn này được ghi rõ, không bị che khuất bởi từ verified.
 
-See [data preparation and build instructions](data-contract.md) for exact source files, environment variables, checksum receipts and commands. No parser pipeline is executed during preparation or compilation.
+Xem [hướng dẫn chuẩn bị dữ liệu và build](data-contract.md) để biết chính xác các tệp nguồn, biến môi trường, biên nhận checksum và lệnh thực hiện. Không có pipeline parser nào được chạy trong quá trình chuẩn bị hoặc biên dịch.

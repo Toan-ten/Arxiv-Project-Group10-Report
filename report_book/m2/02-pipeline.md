@@ -1,55 +1,55 @@
-# Parsing, normalization and cross-version union
+# Phân tích, chuẩn hóa và hợp nhất qua các phiên bản
 
-## Evidence boundary
+## Phạm vi bằng chứng
 
-The implementation review covers `src/m2/{latex,parser,bibliography,runner}.py`, the root/include modules, `scripts/m2_coverage_first.py` and their focused tests in the code repository. The local code snapshot inspected for this update is `f8b1574`; it is a review anchor, **not** an inferred runtime SHA for every member campaign. The final export combines strict evidence and recovery outputs, including cross-campaign member merges. Their verification guarantees must not be replaced by a claim that every record came from one clean parser run.
+Phần rà soát triển khai bao gồm `src/m2/{latex,parser,bibliography,runner}.py`, các module root/include, `scripts/m2_coverage_first.py` và các kiểm thử liên quan trong kho mã nguồn. Snapshot mã nguồn cục bộ được kiểm tra cho lần cập nhật này là `f8b1574`; đây là mốc tham chiếu khi rà soát, **không phải** SHA chạy thực tế được suy ra cho mọi đợt xử lý của thành viên. Bộ dữ liệu cuối kết hợp bằng chứng strict và đầu ra phục hồi, kể cả các lần hợp nhất dữ liệu của một thành viên qua nhiều đợt chạy. Phạm vi bảo đảm của những bước xác minh này không đồng nghĩa mọi bản ghi đều xuất phát từ một lần chạy parser duy nhất không có lỗi.
 
-No parser or recovery pipeline is invoked by report compilation.
+Quá trình biên dịch báo cáo không gọi parser hoặc pipeline phục hồi.
 
-## 1. Root selection and transitive file resolution
+## 1. Chọn tệp gốc và lần theo phụ thuộc bắc cầu
 
-The strict path searches for a supported document root containing `\documentclass`, using document-role and include-graph evidence rather than simply picking the first `.tex` filename. Multiple plausible independent roots, unsafe paths and unsupported document boundaries can produce an explicit failure.
+Nhánh strict tìm tệp gốc được hỗ trợ có chứa `\documentclass`, dựa trên vai trò tài liệu và bằng chứng từ đồ thị include thay vì chỉ chọn tệp `.tex` đầu tiên. Nhiều tệp gốc độc lập cùng có vẻ hợp lệ, đường dẫn không an toàn hoặc ranh giới tài liệu ngoài phạm vi hỗ trợ có thể dẫn đến trạng thái thất bại được ghi rõ.
 
-Starting at the selected root, the resolver follows supported `\input` and `\include` references in source order, including transitive dependencies. Bounded static handling covers supported search-path declarations and related include forms. Comments and literal/verbatim contexts are treated separately so a commented-out command is not executed as a dependency. Repeated includes preserve their occurrence order while the included-file inventory identifies the files read.
+Từ tệp gốc đã chọn, bộ phân giải lần theo các tham chiếu `\input` và `\include` được hỗ trợ theo thứ tự trong mã nguồn, kể cả phụ thuộc bắc cầu. Việc xử lý tĩnh có giới hạn bao gồm các khai báo đường dẫn tìm kiếm và dạng include liên quan được hỗ trợ. Chú thích và ngữ cảnh literal/verbatim được xử lý riêng để lệnh nằm trong chú thích không bị coi là phụ thuộc cần đọc. Các lần include lặp vẫn giữ thứ tự xuất hiện, còn danh mục tệp include xác định những tệp đã được đọc.
 
-Files outside this reachable interpretation are excluded from the parsed document; the source corpus is not deleted or rewritten. Dynamic TeX execution, arbitrary packages and ambiguous root arrangements are not claimed to be fully supported.
+Các tệp không thể đi tới theo cách diễn giải này được loại khỏi tài liệu phân tích; corpus nguồn không bị xóa hoặc ghi lại. Nhóm không khẳng định hỗ trợ đầy đủ việc thực thi TeX động, mọi package hoặc các bố trí tệp gốc mơ hồ.
 
-## 2. Hierarchy and content units
+## 2. Hierarchy và các đơn vị nội dung
 
-A version begins with a document root. Sectioning commands establish nested headings; paragraphs and supported structural components organize content underneath them. Itemized, enumerated and description lists retain list/item structure instead of being flattened into one sentence.
+Mỗi phiên bản bắt đầu bằng một nút gốc tài liệu. Các lệnh chia mục tạo hệ tiêu đề lồng nhau; đoạn văn và các thành phần cấu trúc được hỗ trợ tổ chức nội dung bên dưới. Danh sách gạch đầu dòng, đánh số và mô tả giữ cấu trúc danh sách/mục thay vì bị dồn thành một câu.
 
-The parser separates prose sentences, display mathematics and figure/table blocks. Sentence splitting accounts for supported mathematical, citation, abbreviation and literal contexts. Figure/table handling preserves meaningful captions and scientific commands within its supported normalization rules; it does not reconstruct image pixels removed from the M1 source archive.
+Parser tách câu văn, công thức toán dạng khối và các khối hình/bảng. Việc tách câu xét đến các ngữ cảnh toán, trích dẫn, viết tắt và literal được hỗ trợ. Xử lý hình/bảng giữ lại chú thích có ý nghĩa và các lệnh khoa học trong phạm vi quy tắc chuẩn hóa; bước này không tái tạo điểm ảnh của những tệp hình đã bị loại khỏi bộ nguồn M1.
 
-Acknowledgements and appendices remain part of the document where the source structure is supported. Bibliography regions are extracted separately and excluded from the body hierarchy. An unknown macro or unverified environment can prevent strict interpretation; preserving a raw span is not the same as interpreting it correctly.
+Phần cảm ơn và phụ lục vẫn thuộc tài liệu khi cấu trúc nguồn nằm trong phạm vi hỗ trợ. Các vùng tài liệu tham khảo được trích riêng và loại khỏi hierarchy của nội dung chính. Macro chưa biết hoặc môi trường chưa xác minh có thể ngăn diễn giải strict; giữ lại một đoạn nguồn thô không đồng nghĩa đã diễn giải đúng đoạn đó.
 
-Focused implementation tests reviewed include `test_m2_root_include_round2b.py` (root ambiguity, include ordering and search paths), `test_m2_caption_normalization.py` (bounded caption expansion, mathematics, citations and labels), and the parsing/list/reference tests. These are code-review evidence; a completed dataset does not inherit semantic accuracy merely because fixture tests exist.
+Các kiểm thử triển khai được rà soát gồm `test_m2_root_include_round2b.py` (tệp gốc mơ hồ, thứ tự include và đường dẫn tìm kiếm), `test_m2_caption_normalization.py` (mở rộng chú thích có giới hạn, toán, trích dẫn và nhãn), cùng các kiểm thử phân tích/danh sách/tài liệu tham khảo. Đây là bằng chứng từ rà soát mã nguồn; sự tồn tại của các kiểm thử fixture không tự chứng minh độ đúng ngữ nghĩa của toàn bộ dữ liệu.
 
-## 3. Formatting and mathematics normalization
+## 3. Chuẩn hóa định dạng và công thức toán
 
-Supported formatting wrappers and layout commands are removed or normalized while meaningful text, equations and citations are retained. Literal macro expansion is bounded: cyclic, dynamic or context-dependent expansions must not be silently interpreted as known scientific content.
+Các lệnh bao định dạng và bố cục được hỗ trợ được loại bỏ hoặc chuẩn hóa, đồng thời giữ văn bản, phương trình và trích dẫn có ý nghĩa. Việc mở rộng macro literal có giới hạn: không được âm thầm diễn giải các phép mở rộng có chu trình, động hoặc phụ thuộc ngữ cảnh như nội dung khoa học đã biết.
 
-Inline mathematics is represented consistently using inline delimiters; supported display-math environments are normalized into block-formula elements. The implementation protects literal/verbatim regions and does not claim equivalence for every possible TeX construction. Normalization notes and unresolved source evidence are retained for review.
+Công thức toán trong dòng được biểu diễn nhất quán bằng dấu phân cách inline; các môi trường toán dạng khối được hỗ trợ được chuẩn hóa thành phần tử block-formula. Cách triển khai bảo vệ các vùng literal/verbatim và không khẳng định mọi cấu trúc TeX đều được chuyển đổi tương đương. Ghi chú chuẩn hóa và bằng chứng nguồn chưa xử lý được vẫn được giữ để rà soát.
 
-## 4. Bibliography extraction and citation-key unification
+## 4. Trích xuất tài liệu tham khảo và thống nhất khóa trích dẫn
 
-The implementation reads supported `.bib` resources and explicit `thebibliography`/`\bibitem` material, with bounded `.bbl` handling and recovery paths. Available fields are extracted without inventing missing metadata. A reference-only recovery can therefore succeed even if the body cannot pass the strict gate.
+Cách triển khai đọc các nguồn `.bib` và nội dung `thebibliography`/`\bibitem` tường minh được hỗ trợ, kèm xử lý `.bbl` có giới hạn và các nhánh phục hồi. Những trường hiện có được trích xuất mà không tạo thêm siêu dữ liệu bị thiếu. Vì vậy, bước phục hồi chỉ tài liệu tham khảo có thể thành công ngay cả khi nội dung chính không đạt điều kiện strict.
 
-Within a publication, duplicate references across versions are merged using the implemented identity rules. Complementary fields are unioned; conflicting observed values are recorded. Canonical key selection is deterministic in version order, with strict evidence prioritized over recovered bibliography where applicable. A first retained field or key is a reproducibility choice, not independent proof that the value is correct.
+Trong phạm vi một bài báo, các tài liệu tham khảo trùng qua nhiều phiên bản được hợp nhất theo quy tắc định danh đã triển khai. Các trường bổ sung cho nhau được gộp; giá trị quan sát có xung đột được ghi nhận. Khóa chuẩn được chọn một cách xác định theo thứ tự phiên bản, ưu tiên bằng chứng strict hơn tài liệu tham khảo phục hồi khi áp dụng. Giữ trường hoặc khóa gặp trước là lựa chọn phục vụ tái lập, không phải bằng chứng độc lập rằng giá trị đó đúng.
 
-Each version receives an alias map. Supported `\cite` forms are rewritten only when the key has evidence in that version and maps to an existing canonical entry. Unknown citations are not resolved by borrowing unrelated evidence from another version. Wildcard `\nocite{*}` is retained under its explicit policy and is not interpreted as proof of every entry's use.
+Mỗi phiên bản có một bảng ánh xạ bí danh. Các dạng `\cite` được hỗ trợ chỉ được viết lại khi khóa có bằng chứng trong chính phiên bản đó và ánh xạ đến một mục chuẩn hiện có. Trích dẫn chưa biết không được giải quyết bằng cách mượn bằng chứng không liên quan từ phiên bản khác. Ký tự đại diện trong `\nocite{*}` được giữ theo chính sách riêng và không được coi là bằng chứng rằng mọi mục đều đã được sử dụng.
 
-## 5. Strict parsing versus partial body export
+## 5. Phân tích strict và xuất nội dung chính một phần
 
-The opt-in coverage-first adapter consumes verified paired strict/recovery evidence and checks source fingerprints, strict payload identity and source spans. It does not rerun the native parser or change native checkpoints. Existing strict successes remain strict; useful recovered body regions receive a separate partial contract.
+Bộ chuyển đổi coverage-first, chỉ bật khi được lựa chọn, sử dụng cặp bằng chứng strict/phục hồi đã xác minh và kiểm tra dấu vân tay nguồn, định danh dữ liệu strict cùng các đoạn nguồn. Bộ chuyển đổi không chạy lại parser gốc hoặc thay đổi checkpoint gốc. Kết quả strict success hiện có vẫn giữ là strict; các vùng nội dung chính hữu ích được phục hồi tuân theo một hợp đồng partial riêng.
 
-In the inspected `coverage-first-partial-v1` adapter, prose fragments, citations and inline mathematics are reassembled into sentence candidates. Supported headings, components, lists, figures and block mathematics use native kinds. Opaque/literal regions can remain in sidecars while being excluded from interpreted body elements. A modest non-bibliography body gate is required: at least 20 prose words, or at least 5 words together with a substantive formula/figure region. This gate indicates useful exported content; it is not a semantic correctness threshold.
+Trong bộ chuyển đổi `coverage-first-partial-v1` được rà soát, các mảnh văn bản, trích dẫn và toán trong dòng được ghép lại thành câu ứng viên. Tiêu đề, thành phần, danh sách, hình và toán dạng khối được hỗ trợ sử dụng các loại phần tử gốc. Các vùng không diễn giải được/literal có thể được giữ trong tệp phụ (sidecar), nhưng bị loại khỏi phần tử nội dung chính đã diễn giải. Nội dung ngoài tài liệu tham khảo phải đạt ngưỡng tối thiểu: ít nhất 20 từ văn xuôi, hoặc ít nhất 5 từ kèm một vùng công thức/hình có nội dung đáng kể. Ngưỡng này biểu thị nội dung xuất hữu ích; đây không phải ngưỡng bảo đảm đúng ngữ nghĩa.
 
-`test_m2_coverage_first.py` explicitly checks unknown science retention in sidecars, own-version citation diagnostics, literal citation protection, rejection of raw-only/heading-only/reference-only bodies, source-span validation and deterministic cross-version IDs. Missing citation evidence remains diagnostic. The final `diagnostic_only` outcome exports no qualifying body; a `failed` final label can also retain a valid no-TeX or source-unavailable condition from the original record.
+`test_m2_coverage_first.py` kiểm tra rõ việc giữ nội dung khoa học chưa biết trong sidecar, chẩn đoán trích dẫn trong chính phiên bản, bảo vệ trích dẫn literal, loại nội dung chỉ có nguồn thô/tiêu đề/tài liệu tham khảo, kiểm tra đoạn nguồn và định danh xác định qua các phiên bản. Trường hợp thiếu bằng chứng trích dẫn vẫn được giữ ở mức chẩn đoán. Kết quả cuối `diagnostic_only` không xuất nội dung chính đạt điều kiện; nhãn cuối `failed` cũng có thể giữ một trạng thái không có TeX hợp lệ hoặc không có nguồn từ bản ghi gốc.
 
-## 6. Element deduplication and publication
+## 6. Deduplication phần tử và xuất bản dữ liệu
 
-Element identity is assigned after the supported cleanup/normalization steps. Unchanged normalized content can share a publication-scoped `element_id`, while hierarchy edges retain version-specific placement. Partial elements are admitted through their own validated adapter; strict status is not upgraded because recovery produced nodes.
+Định danh phần tử được gán sau các bước làm sạch/chuẩn hóa được hỗ trợ. Nội dung đã chuẩn hóa không thay đổi có thể dùng chung `element_id` trong phạm vi bài báo, trong khi các cạnh hierarchy giữ vị trí riêng của từng phiên bản. Phần tử partial được chấp nhận qua bộ chuyển đổi đã kiểm tra riêng; việc phục hồi tạo được nút không nâng kết quả lên trạng thái strict.
 
-The native runner validates ownership, columns, unique keys, hierarchy references/cycles and document roots, then writes and reads back flat Parquet tables. Member finalization and the group merge add bounded schema/count/checksum verification. That structural pipeline does not prove that every equation, section boundary, sentence or reference was interpreted correctly.
+Bộ chạy gốc kiểm tra quan hệ sở hữu, các cột, khóa duy nhất, tham chiếu/chu trình hierarchy và nút gốc tài liệu, rồi ghi và đọc lại các bảng Parquet phẳng. Bước hoàn tất của thành viên và hợp nhất nhóm bổ sung kiểm tra schema/số đếm/checksum trong phạm vi xác định. Pipeline cấu trúc này không chứng minh mọi phương trình, ranh giới mục, câu hoặc tài liệu tham khảo đều được diễn giải đúng.
 
-Before-union element and BibTeX counts were not independently measured in the supplied benchmark. The report consequently does not estimate deduplication savings from hierarchy edges, final table sizes or the number of versions.
+Số phần tử và mục BibTeX trước hợp nhất chưa được đo độc lập trong benchmark được cung cấp. Vì vậy, báo cáo không ước lượng mức giảm do deduplication từ số cạnh hierarchy, kích thước bảng cuối hoặc số phiên bản.

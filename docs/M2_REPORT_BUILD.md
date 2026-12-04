@@ -2,7 +2,7 @@
 
 ## Scope
 
-The M2 report is written in English and extends the existing report repository. M1 source/data, the landing page, appendix, M1 tests and poster are preserved from main. The report branch incorporates main through a normal merge; no published history is rewritten. After the team merged foundation PR #7, the actual-data update continues on `docs/m2-final-data-20261204` with a separate PR. The source/parser repository is read-only.
+The M2 report is written in Vietnamese, consistent with M1, and extends the existing report repository. M1 source/data, the landing page, appendix, M1 tests and poster are preserved from main. The report branch incorporates main through a normal merge; no published history is rewritten. After the team merged foundation PR #7, the actual-data update continues on `docs/m2-final-data-20261204` with a separate PR. The source/parser repository is read-only.
 
 The previous M2 placeholders are superseded by `report_book/data/m2_final/`, a small curated source-data bundle. Raw Drive metadata, error messages, large Parquet and download-confirmation pages remain in ignored `.report-build/`. No parser/crawler, M3 matching, predictions or MRR evaluation runs during report preparation or compilation.
 
