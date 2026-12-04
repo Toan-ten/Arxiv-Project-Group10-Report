@@ -219,6 +219,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 /_build/
+/.report-build/
 
 # Internal project documents at the repository root.
 /AGENTS.md

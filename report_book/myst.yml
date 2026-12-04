@@ -29,8 +29,11 @@ project:
         - file: m2/02-pipeline.md
         - file: m2/03-statistics.ipynb
         - file: m2/04-benchmark.ipynb
+        - file: m2/05-limitations.md
+        - file: m2/data-contract.md
     - file: appendix.md
 site:
   template: book-theme
   options:
     logo_text: "arXiv · Nhóm 10"
+    style: m2/report.css
