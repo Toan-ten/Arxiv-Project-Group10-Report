@@ -1,55 +1,58 @@
-# Phân tích, chuẩn hóa và hợp nhất qua các phiên bản
+# Phương pháp phân tích và chuẩn hóa
 
-## Phạm vi bằng chứng
+## Xác định tệp gốc và xử lý nhiều tệp
 
-Phần rà soát triển khai bao gồm `src/m2/{latex,parser,bibliography,runner}.py`, các module root/include, `scripts/m2_coverage_first.py` và các kiểm thử liên quan trong kho mã nguồn. Snapshot mã nguồn cục bộ được kiểm tra cho lần cập nhật này là `f8b1574`; đây là mốc tham chiếu khi rà soát, **không phải** SHA chạy thực tế được suy ra cho mọi đợt xử lý của thành viên. Bộ dữ liệu cuối kết hợp bằng chứng strict và đầu ra phục hồi, kể cả các lần hợp nhất dữ liệu của một thành viên qua nhiều đợt chạy. Phạm vi bảo đảm của những bước xác minh này không đồng nghĩa mọi bản ghi đều xuất phát từ một lần chạy parser duy nhất không có lỗi.
+Parser tìm tệp có `\documentclass`, kết hợp vai trò của tài liệu và đồ thị include để lựa chọn tệp gốc. Cách này phù hợp hơn việc chọn tệp `.tex` đầu tiên khi một bộ nguồn có cả tài liệu chính, phụ lục và các bản nháp. Trường hợp có nhiều tệp gốc độc lập hoặc đường dẫn không an toàn được ghi nhận riêng.
 
-Quá trình biên dịch báo cáo không gọi parser hoặc pipeline phục hồi.
+Từ tệp gốc, bộ phân giải lần theo `\input` và `\include` theo thứ tự xuất hiện, kể cả phụ thuộc bắc cầu và các khai báo đường dẫn tìm kiếm được hỗ trợ. Lệnh nằm trong chú thích hoặc vùng literal/verbatim không được coi là phụ thuộc cần đọc. Các tệp không thuộc đường đi này không được đưa vào nội dung phân tích; nguồn ban đầu vẫn được bảo toàn.
 
-## 1. Chọn tệp gốc và lần theo phụ thuộc bắc cầu
+## Xây dựng hierarchy và tách nội dung
 
-Nhánh strict tìm tệp gốc được hỗ trợ có chứa `\documentclass`, dựa trên vai trò tài liệu và bằng chứng từ đồ thị include thay vì chỉ chọn tệp `.tex` đầu tiên. Nhiều tệp gốc độc lập cùng có vẻ hợp lệ, đường dẫn không an toàn hoặc ranh giới tài liệu ngoài phạm vi hỗ trợ có thể dẫn đến trạng thái thất bại được ghi rõ.
+Mỗi phiên bản có một nút gốc tài liệu. Các lệnh chia mục tạo các tầng tiêu đề; đoạn văn, danh sách và những khối nội dung được đặt dưới nút tương ứng. Danh sách gạch đầu dòng, đánh số và mô tả giữ cấu trúc danh sách–mục. Phần cảm ơn và phụ lục được giữ lại, còn vùng tài liệu tham khảo được tách khỏi hierarchy của nội dung chính.
 
-Từ tệp gốc đã chọn, bộ phân giải lần theo các tham chiếu `\input` và `\include` được hỗ trợ theo thứ tự trong mã nguồn, kể cả phụ thuộc bắc cầu. Việc xử lý tĩnh có giới hạn bao gồm các khai báo đường dẫn tìm kiếm và dạng include liên quan được hỗ trợ. Chú thích và ngữ cảnh literal/verbatim được xử lý riêng để lệnh nằm trong chú thích không bị coi là phụ thuộc cần đọc. Các lần include lặp vẫn giữ thứ tự xuất hiện, còn danh mục tệp include xác định những tệp đã được đọc.
+Parser tách câu văn, công thức toán dạng khối và khối hình/bảng. Khi tách câu, chương trình xét các ngữ cảnh toán, trích dẫn, viết tắt và literal được hỗ trợ. Hình/bảng giữ chú thích và các lệnh khoa học có ý nghĩa; bước này không tái tạo tệp ảnh đã được loại khỏi nguồn ở M1.
 
-Các tệp không thể đi tới theo cách diễn giải này được loại khỏi tài liệu phân tích; corpus nguồn không bị xóa hoặc ghi lại. Nhóm không khẳng định hỗ trợ đầy đủ việc thực thi TeX động, mọi package hoặc các bố trí tệp gốc mơ hồ.
+Ví dụ dưới đây minh họa cấu trúc đầu ra, không phải số liệu thực nghiệm:
 
-## 2. Hierarchy và các đơn vị nội dung
+```text
+Tài liệu (một phiên bản)
+├── Giới thiệu
+│   ├── Câu văn
+│   └── Công thức dạng khối
+├── Phương pháp
+│   ├── Danh sách
+│   │   ├── Mục 1
+│   │   └── Mục 2
+│   └── Hình/bảng và chú thích
+└── Phụ lục
+```
 
-Mỗi phiên bản bắt đầu bằng một nút gốc tài liệu. Các lệnh chia mục tạo hệ tiêu đề lồng nhau; đoạn văn và các thành phần cấu trúc được hỗ trợ tổ chức nội dung bên dưới. Danh sách gạch đầu dòng, đánh số và mô tả giữ cấu trúc danh sách/mục thay vì bị dồn thành một câu.
+## Chuẩn hóa văn bản và công thức toán
 
-Parser tách câu văn, công thức toán dạng khối và các khối hình/bảng. Việc tách câu xét đến các ngữ cảnh toán, trích dẫn, viết tắt và literal được hỗ trợ. Xử lý hình/bảng giữ lại chú thích có ý nghĩa và các lệnh khoa học trong phạm vi quy tắc chuẩn hóa; bước này không tái tạo điểm ảnh của những tệp hình đã bị loại khỏi bộ nguồn M1.
+Các lệnh định dạng và bố cục được hỗ trợ được loại bỏ hoặc chuẩn hóa, trong khi nội dung văn bản, công thức và trích dẫn vẫn được giữ. Công thức trong dòng được đưa về dấu phân cách nhất quán; môi trường toán dạng khối được chuyển thành phần tử block-formula. Các vùng literal/verbatim được bảo vệ khỏi những phép thay thế không phù hợp.
 
-Phần cảm ơn và phụ lục vẫn thuộc tài liệu khi cấu trúc nguồn nằm trong phạm vi hỗ trợ. Các vùng tài liệu tham khảo được trích riêng và loại khỏi hierarchy của nội dung chính. Macro chưa biết hoặc môi trường chưa xác minh có thể ngăn diễn giải strict; giữ lại một đoạn nguồn thô không đồng nghĩa đã diễn giải đúng đoạn đó.
+Việc mở rộng macro có giới hạn để tránh diễn giải sai những macro có chu trình, phụ thuộc ngữ cảnh hoặc hành vi động. Phần nguồn chưa diễn giải được có thể được giữ riêng để phục hồi, thay vì bị coi là văn bản đã chuẩn hóa.
 
-Các kiểm thử triển khai được rà soát gồm `test_m2_root_include_round2b.py` (tệp gốc mơ hồ, thứ tự include và đường dẫn tìm kiếm), `test_m2_caption_normalization.py` (mở rộng chú thích có giới hạn, toán, trích dẫn và nhãn), cùng các kiểm thử phân tích/danh sách/tài liệu tham khảo. Đây là bằng chứng từ rà soát mã nguồn; sự tồn tại của các kiểm thử fixture không tự chứng minh độ đúng ngữ nghĩa của toàn bộ dữ liệu.
+## Trích xuất BibTeX và thống nhất khóa trích dẫn
 
-## 3. Chuẩn hóa định dạng và công thức toán
+Chương trình đọc tài nguyên `.bib`, nội dung `thebibliography`/`\bibitem` và các dạng `.bbl` được hỗ trợ. Các trường hiện có được trích xuất, không suy đoán tiêu đề, tác giả, năm hoặc định danh còn thiếu. Nhánh phục hồi tài liệu tham khảo có thể thu được dữ liệu ngay cả khi nội dung chính chưa phân tích đầy đủ.
 
-Các lệnh bao định dạng và bố cục được hỗ trợ được loại bỏ hoặc chuẩn hóa, đồng thời giữ văn bản, phương trình và trích dẫn có ý nghĩa. Việc mở rộng macro literal có giới hạn: không được âm thầm diễn giải các phép mở rộng có chu trình, động hoặc phụ thuộc ngữ cảnh như nội dung khoa học đã biết.
+Trong cùng bài báo, các mục trùng qua nhiều phiên bản được hợp nhất theo quy tắc định danh. Những trường bổ sung cho nhau được gộp, còn giá trị xung đột được ghi nhận. Khóa chuẩn được chọn xác định theo thứ tự phiên bản, ưu tiên bằng chứng strict khi áp dụng.
 
-Công thức toán trong dòng được biểu diễn nhất quán bằng dấu phân cách inline; các môi trường toán dạng khối được hỗ trợ được chuẩn hóa thành phần tử block-formula. Cách triển khai bảo vệ các vùng literal/verbatim và không khẳng định mọi cấu trúc TeX đều được chuyển đổi tương đương. Ghi chú chuẩn hóa và bằng chứng nguồn chưa xử lý được vẫn được giữ để rà soát.
+Mỗi phiên bản có ánh xạ từ khóa cũ sang khóa chuẩn. Lệnh `\cite` chỉ được viết lại khi khóa có bằng chứng trong chính phiên bản đó và trỏ đến mục đã tồn tại. Khóa chưa biết không được giải quyết bằng cách mượn tài liệu tham khảo không liên quan từ phiên bản khác. `\nocite{*}` được giữ theo chính sách riêng.
 
-## 4. Trích xuất tài liệu tham khảo và thống nhất khóa trích dẫn
+## Cơ chế phục hồi nội dung
 
-Cách triển khai đọc các nguồn `.bib` và nội dung `thebibliography`/`\bibitem` tường minh được hỗ trợ, kèm xử lý `.bbl` có giới hạn và các nhánh phục hồi. Những trường hiện có được trích xuất mà không tạo thêm siêu dữ liệu bị thiếu. Vì vậy, bước phục hồi chỉ tài liệu tham khảo có thể thành công ngay cả khi nội dung chính không đạt điều kiện strict.
+Nhánh phân tích gốc áp dụng điều kiện strict để chấp nhận tài liệu. Nhánh coverage-first sử dụng cặp bằng chứng từ phân tích gốc và phục hồi, kiểm tra nguồn và các đoạn nội dung liên quan trước khi tiếp nhận kết quả một phần. Nhánh này không nâng kết quả phục hồi thành strict success.
 
-Trong phạm vi một bài báo, các tài liệu tham khảo trùng qua nhiều phiên bản được hợp nhất theo quy tắc định danh đã triển khai. Các trường bổ sung cho nhau được gộp; giá trị quan sát có xung đột được ghi nhận. Khóa chuẩn được chọn một cách xác định theo thứ tự phiên bản, ưu tiên bằng chứng strict hơn tài liệu tham khảo phục hồi khi áp dụng. Giữ trường hoặc khóa gặp trước là lựa chọn phục vụ tái lập, không phải bằng chứng độc lập rằng giá trị đó đúng.
+Các mảnh văn bản, trích dẫn và toán trong dòng được ghép lại thành câu ứng viên. Tiêu đề, danh sách, hình và công thức được biểu diễn bằng các loại phần tử đã hỗ trợ. Vùng không diễn giải được có thể được giữ trong tệp phụ. Để được tiếp nhận, nội dung chính ngoài tài liệu tham khảo cần có ít nhất 20 từ văn xuôi, hoặc ít nhất 5 từ kèm một vùng công thức/hình có nội dung đáng kể.
 
-Mỗi phiên bản có một bảng ánh xạ bí danh. Các dạng `\cite` được hỗ trợ chỉ được viết lại khi khóa có bằng chứng trong chính phiên bản đó và ánh xạ đến một mục chuẩn hiện có. Trích dẫn chưa biết không được giải quyết bằng cách mượn bằng chứng không liên quan từ phiên bản khác. Ký tự đại diện trong `\nocite{*}` được giữ theo chính sách riêng và không được coi là bằng chứng rằng mọi mục đều đã được sử dụng.
+**Tỷ lệ trích xuất nội dung** được tính bằng số phiên bản có kết quả `strict_success` hoặc `partial_success`, chia cho toàn bộ phiên bản xử lý. `strict_success` là kết quả đạt điều kiện nghiêm ngặt; `partial_success` là kết quả có nội dung hữu ích được phục hồi. Các trạng thái `failed` và `diagnostic_only` vẫn được giữ trong [bảng đánh giá chi tiết](03-statistics.ipynb). Chỉ số này đo khả năng thu được nội dung, không đo độ chính xác ngữ nghĩa.
 
-## 5. Phân tích strict và xuất nội dung chính một phần
+## Khử trùng lặp và xuất Parquet
 
-Bộ chuyển đổi coverage-first, chỉ bật khi được lựa chọn, sử dụng cặp bằng chứng strict/phục hồi đã xác minh và kiểm tra dấu vân tay nguồn, định danh dữ liệu strict cùng các đoạn nguồn. Bộ chuyển đổi không chạy lại parser gốc hoặc thay đổi checkpoint gốc. Kết quả strict success hiện có vẫn giữ là strict; các vùng nội dung chính hữu ích được phục hồi tuân theo một hợp đồng partial riêng.
+Deduplication được thực hiện sau khi làm sạch và chuẩn hóa. Nội dung không đổi có thể dùng chung `element_id` trong cùng bài báo, còn các cạnh hierarchy vẫn lưu vị trí của phần tử theo từng phiên bản.
 
-Trong bộ chuyển đổi `coverage-first-partial-v1` được rà soát, các mảnh văn bản, trích dẫn và toán trong dòng được ghép lại thành câu ứng viên. Tiêu đề, thành phần, danh sách, hình và toán dạng khối được hỗ trợ sử dụng các loại phần tử gốc. Các vùng không diễn giải được/literal có thể được giữ trong tệp phụ (sidecar), nhưng bị loại khỏi phần tử nội dung chính đã diễn giải. Nội dung ngoài tài liệu tham khảo phải đạt ngưỡng tối thiểu: ít nhất 20 từ văn xuôi, hoặc ít nhất 5 từ kèm một vùng công thức/hình có nội dung đáng kể. Ngưỡng này biểu thị nội dung xuất hữu ích; đây không phải ngưỡng bảo đảm đúng ngữ nghĩa.
+Ví dụ minh họa: một câu xuất hiện giống nhau sau chuẩn hóa ở cả v1 và v2 chỉ cần một bản ghi trong `elements`; hai cây phiên bản vẫn giữ các liên kết riêng đến bản ghi đó. Ngược lại, câu đã thay đổi nội dung không được coi là trùng chỉ vì nằm ở cùng vị trí.
 
-`test_m2_coverage_first.py` kiểm tra rõ việc giữ nội dung khoa học chưa biết trong sidecar, chẩn đoán trích dẫn trong chính phiên bản, bảo vệ trích dẫn literal, loại nội dung chỉ có nguồn thô/tiêu đề/tài liệu tham khảo, kiểm tra đoạn nguồn và định danh xác định qua các phiên bản. Trường hợp thiếu bằng chứng trích dẫn vẫn được giữ ở mức chẩn đoán. Kết quả cuối `diagnostic_only` không xuất nội dung chính đạt điều kiện; nhãn cuối `failed` cũng có thể giữ một trạng thái không có TeX hợp lệ hoặc không có nguồn từ bản ghi gốc.
-
-## 6. Deduplication phần tử và xuất bản dữ liệu
-
-Định danh phần tử được gán sau các bước làm sạch/chuẩn hóa được hỗ trợ. Nội dung đã chuẩn hóa không thay đổi có thể dùng chung `element_id` trong phạm vi bài báo, trong khi các cạnh hierarchy giữ vị trí riêng của từng phiên bản. Phần tử partial được chấp nhận qua bộ chuyển đổi đã kiểm tra riêng; việc phục hồi tạo được nút không nâng kết quả lên trạng thái strict.
-
-Bộ chạy gốc kiểm tra quan hệ sở hữu, các cột, khóa duy nhất, tham chiếu/chu trình hierarchy và nút gốc tài liệu, rồi ghi và đọc lại các bảng Parquet phẳng. Bước hoàn tất của thành viên và hợp nhất nhóm bổ sung kiểm tra schema/số đếm/checksum trong phạm vi xác định. Pipeline cấu trúc này không chứng minh mọi phương trình, ranh giới mục, câu hoặc tài liệu tham khảo đều được diễn giải đúng.
-
-Số phần tử và mục BibTeX trước hợp nhất chưa được đo độc lập trong benchmark được cung cấp. Vì vậy, báo cáo không ước lượng mức giảm do deduplication từ số cạnh hierarchy, kích thước bảng cuối hoặc số phiên bản.
+Trước khi xuất ba bảng `elements`, `hierarchy` và `bibtex`, chương trình kiểm tra các cột, khóa duy nhất, quan hệ sở hữu, tham chiếu cha–con, chu trình và nút gốc. Dữ liệu được ghi thành Parquet phẳng rồi đọc lại để kiểm tra. Hiện chưa có số đếm trước deduplication đủ căn cứ để báo cáo tỷ lệ giảm.

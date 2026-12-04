@@ -67,11 +67,15 @@ def test_statistics_and_performance_render_from_actual_inputs(monkeypatch):
     monkeypatch.setattr(report, "note", lambda *args: None)
     report.m2_results()
     report.m2_benchmark()
-    assert len(figures) == 6
+    assert len(figures) == 8
     assert len(tables) >= 10
-    # Strict and partial remain different traces, not one success label.
-    assert figures[0].data[0].name == "strict_success"
-    assert figures[0].data[1].name == "partial_success"
+    # The displayed extraction rate keeps the full per-member denominator.
+    v = report.load()["versions"]
+    expected = [100 * v.loc[v.member == name, "status"].isin(report.STATES[:2]).mean()
+                for name in report.load()["members"].name]
+    assert list(figures[0].data[0].y) == pytest.approx(expected)
+    assert expected == pytest.approx([85.86, 85.65, 84.88, 84.27], abs=.005)
+    assert list(figures[0].data[0].x) == ["Khôi", "Đạt", "Toàn", "Tuấn Anh"]
 
 
 def test_receipt_detects_changed_report_input(tmp_path):
