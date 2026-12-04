@@ -15,7 +15,13 @@ BOOK = ROOT / "report_book"
 
 def validate():
     from import_m2_snapshot import check_current
-    print("M2 input snapshot:", check_current())
+    from prepare_m2_final import validate_bundle
+    final = BOOK / "data/m2_final"
+    if (final / "receipt.json").exists():
+        validate_bundle(final)
+        print("M2 input snapshot: final group merge and measured benchmark; receipt valid")
+    else:
+        print("M2 input snapshot:", check_current())
     config = yaml.safe_load((BOOK / "myst.yml").read_text(encoding="utf-8"))
     targets = []
 

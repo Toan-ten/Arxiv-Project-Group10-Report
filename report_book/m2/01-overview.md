@@ -1,63 +1,29 @@
-# Tổng quan và cấu trúc dữ liệu
+# Giai đoạn 2: Phân tích cấu trúc phân cấp và chuẩn hóa
 
-:::{important} Trạng thái ngày 04/12/2026
-M2 đang chạy trên Colab theo thông tin nhóm. Trang này mô tả kiến trúc, không chứng nhận kết quả toàn corpus. Revision thực thi phải lấy từ manifest/definition của campaign; hiện chưa được cung cấp cho báo cáo.
+Giai đoạn 2 chuyển mã nguồn LaTeX qua nhiều phiên bản của mỗi bài báo thành các phần tử nội dung có thể tái sử dụng, cây phân cấp (hierarchy) riêng cho từng phiên bản và các bản ghi tài liệu tham khảo đã hợp nhất. Chương này trình bày bộ dữ liệu hợp nhất đã hoàn tất của Nhóm 10 cùng kết quả đo hiệu năng (benchmark) thực tế. Các chương M1 được giữ nguyên như một snapshot và phần phân tích riêng.
+
+## Phạm vi và bằng chứng
+
+Phạm vi đầu vào gồm các lô (cohort) **0001–0200**, được chia thành bốn khoảng không chồng lấn cho các thành viên. Bước chuẩn bị kiểm tra từng mã cohort, định danh bài báo/phiên bản, phân công thành viên và các số liệu tổng hợp giữa những tệp CSV/JSON được cung cấp. Các trang thống kê và hiệu năng tính bảng, biểu đồ trong quá trình biên dịch từ một gói dữ liệu trích gọn đã kiểm tra tính toàn vẹn.
+
+Nguồn chính là [bộ dữ liệu cuối của nhóm](https://drive.google.com/drive/folders/1vVUHn52LH-GTjs_nr-P5vyKgGnDXkEsZ), trong `merged-m2-group10-full-cohorts-0001-0200/`, và [kết quả đo benchmark](https://drive.google.com/drive/folders/1Aon9BATTTOSKaKxECLxxwyzPiZXMp9Tq). `GROUP_MERGE_COMPLETE.json` được đối chiếu với SHA-256 của `manifest.json`; các tệp nguồn được tham chiếu cũng được kiểm tra trước khi chuẩn bị đầu vào cho báo cáo.
+
+:::{important} Xác minh cấu trúc có phạm vi giới hạn
+Tệp đánh dấu hợp nhất ghi `verified=true`, trong khi bản tổng hợp ghi `dataset_ready=false`. Phạm vi xác minh của bước hợp nhất gồm các tệp đánh dấu/siêu dữ liệu nguồn, schema, số dòng, tính nhất quán CSV/JSON và các byte được sao chép. Việc xác minh ZIP của từng cohort được kế thừa từ quá trình xử lý của thành viên; báo cáo không lặp lại kiểm tra này một cách độc lập. Hai cờ trên đều không chứng nhận mọi bài báo đã được diễn giải đầy đủ, đúng ngữ nghĩa. Kết quả một phần vẫn được giữ ở mức một phần.
 :::
 
-![Luồng M2: nguồn M1, root và include, hierarchy và bibliography, đổi cite keys, dedup rồi validation và export.](pipeline.svg)
+## Kiến trúc xử lý
 
-*Sơ đồ kiến trúc: bibliography union và aliases được xác định trước khi hợp nhất nội dung. Kết quả strict/partial, conflicts và provenance được đánh giá riêng.*
+![Quy trình M2: bằng chứng nguồn đã xác minh, xử lý root/include trong phạm vi hỗ trợ, các nhánh strict và partial, bí danh tài liệu tham khảo, hợp nhất, kiểm tra và xuất dữ liệu.](pipeline.svg)
 
-## 1. Mục tiêu của Giai đoạn 2
+Bộ phân tích gốc tạo kết quả strict khi có thể xác lập ngữ nghĩa LaTeX trong phạm vi hỗ trợ. Một nhánh phục hồi/coverage-first riêng, chỉ bật khi được lựa chọn, sử dụng cặp bằng chứng nguồn và kết quả strict. Nhánh này có thể giữ lại các vùng nội dung chính hữu ích mà không nới lỏng điều kiện strict success. Vì vậy, bản ghi cuối phân biệt `strict_success` (thành công theo điều kiện nghiêm ngặt), `partial_success` (thành công một phần), `failed` (không đạt) và `diagnostic_only` (chỉ có thông tin chẩn đoán).
 
-Giai đoạn 2 chuyển dữ liệu thô từ Giai đoạn 1 thành dữ liệu có cấu trúc cây và khử trùng lặp. Đầu vào là các tệp mã nguồn `.tex` và `.bib` của mọi phiên bản.
+## Ba bảng đầu ra
 
-Ba công việc chính gồm:
-1. Phân tích cú pháp phân cấp: Tìm tệp gốc có lệnh `\documentclass`, lần theo các chỉ thị `\input` và `\include`, bỏ tệp thừa, và chuyển văn bản thành cây phân cấp.
-2. Chuẩn hóa văn bản: Dọn dẹp lệnh định dạng không mang ngữ nghĩa, đưa toán nội dòng về `$...$` và toán dạng khối về `\begin{equation}...\end{equation}`, rồi chuyển `\bibitem` thành BibTeX.
-3. Khử trùng lặp qua các phiên bản: Hợp nhất các trường trích dẫn trong BibTeX, đổi tên lệnh `\cite` tương ứng, và dùng chung định danh phần tử cho các đoạn nội dung không đổi sau khi dọn định dạng.
+- **elements:** các bản ghi nội dung trong phạm vi một bài báo, gồm `element_id`, `arxiv_id`, `kind` và `content`. Nội dung lặp sau chuẩn hóa có thể dùng chung định danh qua các phiên bản. Nút gốc tài liệu vẫn giữ định danh phiên bản khi cách triển khai yêu cầu.
+- **hierarchy:** các liên kết riêng cho từng phiên bản, gồm `arxiv_id`, `version`, `element_id` và `parent_id`. Tái sử dụng một phần tử không làm mất vị trí của nó trong cây của mỗi phiên bản.
+- **bibtex:** tài liệu tham khảo trong phạm vi một bài báo, với `citation_key` chuẩn, loại mục và các trường thư mục hiện có. Tiêu đề, tác giả, năm, DOI, tạp chí hoặc URL bị thiếu vẫn được giữ là thiếu, không phỏng đoán.
 
-Dữ liệu đầu ra được lưu tại nhóm để phục vụ bài toán đối sánh ở Giai đoạn 3.
+Arrow schema gốc được rà soát yêu cầu các trường định danh không được null; `elements.content` và các trường mô tả tài liệu tham khảo có thể null. Bước kiểm tra xác nhận đúng các cột, định danh, quan hệ sở hữu, liên kết/chu trình hierarchy và khóa tài liệu tham khảo trước khi ghi rồi đọc lại các bảng.
 
-## 2. Cơ chế kho lưu trữ chung giữa các phiên bản
-
-Các phiên bản sửa đổi của một bài báo thường giữ nguyên phần lớn nội dung và chỉ cập nhật một số đoạn. Để tránh nhân bản dữ liệu, các phiên bản dùng chung những phần nội dung không đổi:
-- Bảng phần tử `elements`: Lưu tập hợp phần tử phân biệt của bài báo qua mọi phiên bản. Nếu một câu hoặc công thức xuất hiện ở nhiều phiên bản với nội dung trùng nhau sau khi dọn định dạng, phần tử đó chỉ lưu đúng một dòng trong `elements` và mang cùng một `element_id`.
-- Bảng cấu trúc `hierarchy`: Lưu các cạnh nối cha và con theo từng phiên bản. Một phần tử tạo từ phiên bản đầu có thể làm con của một tiêu đề mới ở phiên bản sau.
-- Bản ghi rỗng: Các phiên bản dạng PDF hoặc Word không có mã nguồn TeX sẽ không tạo phần tử nào trong `elements` và được ghi nhận trong thống kê độ bao phủ.
-
-## 3. Lược đồ ba bảng dữ liệu xuất bản
-
-Dữ liệu sau khi xử lý được chuyển thành ba bảng Parquet:
-
-Bảng `elements`: lưu các phần tử nội dung phân biệt qua mọi phiên bản.
-
-| **Tên cột** | **Kiểu dữ liệu** | **Ràng buộc** | **Ý nghĩa** |
-| :--- | :--- | :--- | :--- |
-| `element_id` | String | Non-null, khóa chính | Định danh phần tử, ví dụ `2501-02642#s1` |
-| `arxiv_id` | String | Non-null | Số hiệu bài báo |
-| `kind` | String | Non-null | Loại phần tử theo từ điển chuẩn: `document`, `heading` (các cấp chương/mục), `paragraph`, `itemize`, `item`, và ba dạng nút lá gồm `sentence`, `block_formula`, `figure` (bao gồm cả bảng biểu `table`) |
-| `content` | String | Nullable trong schema Parquet hiện tại | Nội dung văn bản sau khi dọn định dạng và chuẩn hóa toán |
-
-Bảng `hierarchy`: lưu các cạnh nối cha và con theo từng phiên bản.
-
-| **Tên cột** | **Kiểu dữ liệu** | **Ràng buộc** | **Ý nghĩa** |
-| :--- | :--- | :--- | :--- |
-| `arxiv_id` | String | Non-null | Số hiệu bài báo |
-| `version` | Integer | Non-null | Số thứ tự phiên bản |
-| `element_id` | String | Non-null | Định danh phần tử con |
-| `parent_id` | String | Non-null | Định danh phần tử cha hoặc gốc tài liệu |
-
-Bảng `bibtex`: lưu các mục trích dẫn đã hợp nhất qua mọi phiên bản.
-
-| **Tên cột** | **Kiểu dữ liệu** | **Ràng buộc** | **Ý nghĩa** |
-| :--- | :--- | :--- | :--- |
-| `arxiv_id` | String | Non-null | Số hiệu bài báo chứa trích dẫn |
-| `citation_key` | String | Non-null | Khóa trích dẫn đã chọn |
-| `entry_type` | String | Non-null | Loại trích dẫn như article, inproceedings, book |
-| `title` | String | Nullable | Tiêu đề tài liệu được trích dẫn; không tự điền nếu chưa trích xuất được |
-| `authors` | List of Strings | Nullable | Danh sách tác giả; không thay trường thiếu bằng danh sách đoán |
-| `year` | Integer | Nullable | Năm xuất bản |
-| `doi` | String | Nullable | Định danh đối tượng số nếu có |
-| `journal` | String | Nullable | Tên tạp chí hoặc kỷ yếu hội thảo |
-| `url` | String | Nullable | Đường dẫn trực tuyến |
+Xem tiếp [phương pháp](02-pipeline.md), [thống kê dữ liệu](03-statistics.ipynb), [hiệu năng](04-benchmark.ipynb), [giới hạn](05-limitations.md) và [hướng dẫn tái lập](data-contract.md).

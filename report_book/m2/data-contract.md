@@ -1,63 +1,53 @@
-# Đầu vào và tái lập báo cáo M2
+# Dữ liệu nguồn và hướng dẫn biên dịch tái lập
 
-## Snapshot ngoại tuyến
+## Nguồn đầu vào chính thức của nhóm
 
-Hai notebook đọc `../data/m2_summary.json` và `../data/m2_benchmark.json` trong lúc biên dịch. File thiếu hoặc `is_placeholder: true` hiển thị **chưa có số đo**. `null` giữ nguyên ý nghĩa thiếu; số 0 chỉ dùng khi có phép đo bằng 0. JSON hỏng phải báo lỗi, không đổi thành trang kết quả rỗng.
+Bộ dữ liệu cuối nằm trong [thư mục kết quả cuối của Nhóm 10](https://drive.google.com/drive/folders/1vVUHn52LH-GTjs_nr-P5vyKgGnDXkEsZ), tại `merged-m2-group10-full-cohorts-0001-0200/`:
 
-Các artifact hiện có vẫn là placeholder; không lấy thông tin hardware mẫu làm cấu hình benchmark thực. Không chạy parser, gọi API, tải corpus hoặc đọc checkpoint đang được campaign ghi trong lúc build.
+- `GROUP_MERGE_COMPLETE.json`, `manifest.json`, `source_members.json`;
+- `version_results.csv`, `version_results.json`;
+- `benchmark_summary.json`, `benchmark_by_member.json`;
+- `elements.parquet` phục vụ phân bố loại phần tử; có thể bổ sung `bibtex.parquet` và `hierarchy.parquet` cục bộ để kiểm tra checksum toàn tệp và số dòng;
+- `member_manifests/` vẫn là bằng chứng nguồn gốc của bước hợp nhất; báo cáo không thay thế hoặc sửa đổi thư mục này.
 
-## Hợp đồng tiếp nhận
+[Thư mục benchmark thực tế](https://drive.google.com/drive/folders/1Aon9BATTTOSKaKxECLxxwyzPiZXMp9Tq) cung cấp `benchmark_group10_m2.json`, `per_member_benchmark.csv`, `per_cohort_benchmark.csv` và `benchmark_limitations.md`. Đây là nguồn đo chính cho thời gian/RSS/dung lượng, thay vì bản tổng hợp của bước hợp nhất vốn tập trung vào số đếm.
 
-Định dạng đầu vào thực tế đã đối chiếu với `scripts/m2_colab_benchmark.py` của code repository. Cần cung cấp **nguyên một thư mục snapshot đã đóng**, gồm đúng bảy file sau:
+## Chuẩn bị đường dẫn cục bộ
 
-| File bắt buộc | Vai trò |
-| :--- | :--- |
-| `benchmark_summary.json` | Scope, provenance, counts, mẫu số, active time và môi trường từng invocation |
-| `benchmark_summary.csv` | Tổng hợp cohort và dòng `ALL_REQUESTED` để đối chiếu |
-| `paper_results.csv` | Một dòng/publication/version, trạng thái, audit và worker timing |
-| `m2_errors.csv` | Diagnostic quan sát; không suy nguyên nhân từ thông báo |
-| `error_statistics.csv` | Nhóm lỗi, tỷ lệ và mẫu số diagnostic/version |
-| `report_checksums.json` | SHA-256 của năm file dữ liệu |
-| `READY.json` | Xác nhận snapshot đã publish và hash của checksum manifest |
+Tải hoặc sao chép các tệp nguồn đã hoàn tất vào hai thư mục cục bộ không được Git theo dõi. Không trỏ script đến thư mục đang được một đợt chạy ghi dữ liệu. Không commit Parquet lớn, tệp nén và đường dẫn thô/riêng tư.
 
-Ưu tiên snapshot `reports/aggregate_0001-0200/snapshot-*/` khi đủ scope toàn nhóm. Snapshot batch/partial vẫn nhập được nhưng giữ nguyên nhãn partial và phạm vi cohort; không cộng các snapshot chồng lấn hoặc cộng phần trăm giữa các batch. Không dùng `.building-*`, folder chưa có READY hoặc chỉ file `LATEST.json`. Chỉ copy snapshot bất biến đã xuất xong, không đọc campaign/checkpoint đang được ghi.
+Khi đã có môi trường ảo của báo cáo và Node/npm, chạy từ thư mục gốc của kho báo cáo:
 
-Từ root report repository, dùng Python của venv:
-
-```text
-python scripts/import_m2_snapshot.py <thu-muc-snapshot-da-dong>
-python scripts/import_m2_snapshot.py <thu-muc-snapshot-da-dong> --apply
-python scripts/validate_report.py
-python scripts/build_report.py --fresh
+```powershell
+$env:M2_MERGED_DIR = 'C:\path\to\merged-m2-group10-full-cohorts-0001-0200'
+$env:M2_BENCHMARK_DIR = 'C:\path\to\actual-benchmark'
+.venv\Scripts\python.exe scripts/prepare_m2_final.py
+.venv\Scripts\python.exe scripts/validate_report.py
+.venv\Scripts\python.exe -m pytest tests -q
+.venv\Scripts\python.exe scripts/build_report.py --fresh
+.venv\Scripts\python.exe scripts/preview_report.py --port 8000
 ```
 
-Lệnh đầu chỉ kiểm tra. `--apply` kiểm READY/checksum, scope, paper/version trùng, số đếm CSV/JSON, audit và mẫu số trước khi cập nhật **chỉ** `data/m2_summary.json`, `data/m2_benchmark.json` và `data/m2_snapshot_receipt.json`. Input cũ được sao lưu trong `.report-build/m2-imports/`. Không tải dữ liệu, không gọi helper/parser và không thay M1. Validation từ chối cặp input cập nhật dở hoặc sửa tay lệch receipt.
+Cũng có thể truyền trực tiếp `--merged-dir`, `--benchmark-dir` và `--output`. Đường dẫn nguồn là cấu hình, không gắn cứng thư mục cá nhân. Bước chuẩn bị dùng Python/PyArrow khai báo trong `report_book/requirements.txt`, kiểm tra SHA-256 theo luồng và chỉ đọc cột `kind` từ `elements.parquet` hiện có theo batch 65,536 dòng. Bước này không gọi crawler/parser hoặc tải dữ liệu.
 
-Importer chỉ xuất trường tổng hợp và provenance cần thiết; không đưa raw diagnostic paths/Drive URLs vào report. Kiểm checksum xác nhận tính toàn vẹn gói snapshot, không thay full native audit của pipeline. Tables/charts được tính khi build từ hai artifact này; dữ liệu fixture chỉ ở tests, không đi vào report.
+## Gói đầu vào trích gọn có thể công khai
 
-Giữ các nhóm trường trình bày hiện có:
+Bước chuẩn bị tạo `report_book/data/m2_final/` gồm:
 
-| Artifact | Nhóm trường |
-| :--- | :--- |
-| `m2_summary.json` | `parsing_overview`, `deduplication_metrics`, `hierarchy_distribution`, `parse_errors_analysis` |
-| `m2_benchmark.json` | `environment`, `time_metrics`, `memory_metrics`, `storage_metrics` |
+- `merge.json`: phạm vi xác minh giới hạn, tổng số dòng các bảng, khoảng cohort, dung lượng và kết quả kiểm tra Parquet hiện có;
+- `benchmark.json`, `members.csv`, `cohorts.csv`: số đo thực tế đã loại đường dẫn riêng tư;
+- `versions.csv.gz`: dữ liệu trích về định danh/kết quả/chất lượng của từng phiên bản, không chứa đường dẫn;
+- `element_kinds.csv`: số lượng từng loại phần tử tính theo batch;
+- `receipt.json`: SHA-256 nguồn gốc, liên kết thư mục nguồn, mô tả phép biến đổi và checksum của gói trích gọn.
 
-Snapshot thật cần campaign/run ID, timestamp, checksum đầu vào, parser/runtime/helper SHAs, scope paper/version và định nghĩa mẫu số. Đây là hợp đồng tiếp nhận đề xuất cho report, không thay đổi schema của parser. Không suy revision đang chạy từ HEAD mới nhất.
+Biên nhận được kiểm tra trước khi biên dịch. Khi tạo lại, gói trích gọn hiện có được sao lưu tại `.report-build/final-input-backups/`, là thư mục bị Git bỏ qua. Thông báo lỗi thô, trường mã số sinh viên, đường dẫn Drive và dữ liệu khoa học dung lượng lớn không được chép vào gói báo cáo. Để build từ gói đã chuẩn bị khác, đặt `M2_REPORT_INPUTS` đến thư mục tương ứng; gói phải có biên nhận hợp lệ.
 
-Importer đọc các giá trị này từ snapshot thực, giữ cả parser source/fingerprint và các parser SHAs quan sát. Chỉ tỷ lệ audit-verified được trình bày như tỷ lệ đã chứng nhận; raw outcomes và certified outcomes có bảng riêng. Measured active seconds không điền vào trường wall time đầu-cuối.
+## Các phép kiểm tra và ý nghĩa
 
-`successful_parsed_versions` chỉ nhận strict successes đã được xác nhận. Partial, no-TeX, bibliography-only, failed và pending phải phân loại riêng. Số đếm trước/sau dedup dùng cùng tập version; không suy pre-dedup từ các bảng cuối. Coverage đối chiếu inventory M1 đã chốt; không sửa số liệu M1 từ tác vụ này.
+Bước chuẩn bị từ chối phiên bản trùng, khoảng cohort thiếu/chồng lấn, checksum giữa tệp đánh dấu và manifest không khớp, CSV/JSON không khớp, số đếm thành viên/cohort/nhóm không nhất quán, mẫu số tỷ lệ thành công sai và cách tổng hợp wall time/RSS/dung lượng không nhất quán. Parquet hiện có cục bộ được đối chiếu với dung lượng khai báo, SHA-256 toàn tệp và số dòng.
 
-Chỉ thay cờ placeholder sau khi snapshot được đối soát. Giữ provenance và nguồn đủ để tái lập kết quả; không thêm secrets, private Drive URLs hoặc raw corpus vào report.
+Quá trình biên dịch đọc gói trích gọn, tính tỷ lệ/độ bao phủ bài báo và sinh bảng cùng biểu đồ tương tác. Lỗi thực thi notebook không bị bỏ qua. Notebook M2 tắt cache thực thi; CI build từ thư mục đầu ra mới. Các hình thống kê không lấy từ output đã lưu hoặc ảnh chụp dán vào.
 
-## Phần bảy file trên chưa chứng minh được
+Script `import_m2_snapshot.py` trước đây hỗ trợ một snapshot benchmark lịch sử gồm bảy tệp với định dạng khác. Script này không được dùng để diễn giải lại định dạng kết quả cuối của nhóm. Số đếm trước deduplication và bằng chứng xác minh điều kiện chỉ dùng CPU vẫn chưa có; dữ liệu thiếu không bao giờ được đổi thành 0.
 
-- BibTeX trước union có cả nguồn recovery: `bibtex_count` trong CSV chỉ có cho strict successes, không đủ để suy tổng trước union của native output.
-- Độ sâu hierarchy và phân bố kind: cần các shard `native/<cohort>/run-*/data/elements/part-*.parquet` và `.../hierarchy/part-*.parquet` của cùng scope, kèm `definition.json`, `output_checksums.json` và provenance đã audit. `.../bibtex/part-*.parquet` dùng kiểm chi tiết bibliography.
-- RAM trung bình/đỉnh toàn cây tiến trình, disk đỉnh, dung lượng cuối và wall đầu-cuối: cần log đo thực có timestamp, units, sampling interval và scope. Không đổi `peak_rss_kib_linux` của process cha thành RAM cả hệ thống; không suy lại phép đo chưa được ghi.
-
-Các trường này tiếp tục là chưa có số đo cho đến khi có bằng chứng phù hợp. Snapshot complete không đồng nghĩa mọi chỉ số benchmark đã có hoặc mọi version thành công.
-
-## Biên dịch
-
-Hai notebook M2 dùng kernel `python3` và frontmatter `execute.cache: false`. Build có `--execute` thực thi lại từ artifact, không chỉ render saved outputs. Xem [hạn chế và điều kiện diễn giải](05-limitations.md).
+Xem thử: `http://127.0.0.1:8000/Arxiv-Project-Group10-Report/overview-1/`. Đầu ra build là `report_book/_build/html`; CI chỉ tải lên thư mục này. Mã nguồn báo cáo, bằng chứng chuẩn bị dữ liệu và đầu vào lớn bên ngoài có vai trò riêng.

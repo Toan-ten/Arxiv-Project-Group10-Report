@@ -1,96 +1,55 @@
-# Quy trình phân tích cú pháp và khử trùng lặp
+# Phân tích, chuẩn hóa và hợp nhất qua các phiên bản
 
-:::{note}
-Mô tả phương pháp dựa trên mã nguồn đã audit, không phải kết quả xác nhận của campaign hiện chạy. Parser là bộ xử lý LaTeX có phạm vi hỗ trợ hữu hạn; trường hợp không chứng minh được ngữ nghĩa phải giữ lỗi hoặc trạng thái partial có bằng chứng.
-:::
+## Phạm vi bằng chứng
 
-Đối chiếu tĩnh với mã nguồn `f20371c9e4795e9ec0f11593b1a341461a5d6e3a`: `src/m2/latex.py`, `_latex_roots.py`, `parser.py`, `bibliography.py`, `runner.py` và `scripts/m2_colab_benchmark.py`. Commit này chỉ là mốc đọc mã cho mô tả; revision thực thi và parser fingerprint phải lấy từ snapshot campaign.
+Phần rà soát triển khai bao gồm `src/m2/{latex,parser,bibliography,runner}.py`, các module root/include, `scripts/m2_coverage_first.py` và các kiểm thử liên quan trong kho mã nguồn. Snapshot mã nguồn cục bộ được kiểm tra cho lần cập nhật này là `f8b1574`; đây là mốc tham chiếu khi rà soát, **không phải** SHA chạy thực tế được suy ra cho mọi đợt xử lý của thành viên. Bộ dữ liệu cuối kết hợp bằng chứng strict và đầu ra phục hồi, kể cả các lần hợp nhất dữ liệu của một thành viên qua nhiều đợt chạy. Phạm vi bảo đảm của những bước xác minh này không đồng nghĩa mọi bản ghi đều xuất phát từ một lần chạy parser duy nhất không có lỗi.
 
-## 1. Dò tìm đường biên dịch đa tệp
+Quá trình biên dịch báo cáo không gọi parser hoặc pipeline phục hồi.
 
-Mã nguồn của một bài báo trên arXiv thường nằm ở nhiều tệp `.tex` khác nhau và nối với nhau qua lệnh `\input` hoặc `\include`.
+## 1. Chọn tệp gốc và lần theo phụ thuộc bắc cầu
 
-Trong thư mục nguồn nộp lên arXiv thường có tệp nháp hoặc tệp mẫu không dùng. Để lấy đúng nội dung như trong tệp PDF, bộ phân tích cú pháp phải đi theo đường biên dịch:
-- Xác định tệp gốc: Quét các tệp `.tex` trong thư mục phiên bản để tìm tệp chứa lệnh `\documentclass`. Tệp này là gốc của quá trình biên dịch.
-- Lần theo lệnh liên kết: Bắt đầu từ tệp gốc, thuật toán lần theo mọi chỉ thị `\input` và `\include` đệ quy.
-- Bỏ qua lệnh bị chú thích: Các dòng lệnh bắt đầu bằng ký tự `%` hoặc chỉ thị nằm sau ký tự `%` được xem là chú thích và bị bỏ qua.
-- Loại bỏ tệp thừa: Các tệp `.tex` nằm trong thư mục nguồn nhưng không thuộc chuỗi liên kết `\input` hoặc `\include` từ tệp gốc sẽ bị loại bỏ.
+Nhánh strict tìm tệp gốc được hỗ trợ có chứa `\documentclass`, dựa trên vai trò tài liệu và bằng chứng từ đồ thị include thay vì chỉ chọn tệp `.tex` đầu tiên. Nhiều tệp gốc độc lập cùng có vẻ hợp lệ, đường dẫn không an toàn hoặc ranh giới tài liệu ngoài phạm vi hỗ trợ có thể dẫn đến trạng thái thất bại được ghi rõ.
 
-Đây là loại khỏi tập nội dung phân tích, không xóa tệp nguồn M1. Bộ chọn root kiểm tra vai trò tài liệu, đồ thị include và ràng buộc đường dẫn; không chọn tùy tiện tệp đầu tiên khi có nhiều root mơ hồ. Việc mở rộng macro và lệnh phụ được giới hạn vào các trường hợp có bằng chứng tĩnh.
+Từ tệp gốc đã chọn, bộ phân giải lần theo các tham chiếu `\input` và `\include` được hỗ trợ theo thứ tự trong mã nguồn, kể cả phụ thuộc bắc cầu. Việc xử lý tĩnh có giới hạn bao gồm các khai báo đường dẫn tìm kiếm và dạng include liên quan được hỗ trợ. Chú thích và ngữ cảnh literal/verbatim được xử lý riêng để lệnh nằm trong chú thích không bị coi là phụ thuộc cần đọc. Các lần include lặp vẫn giữ thứ tự xuất hiện, còn danh mục tệp include xác định những tệp đã được đọc.
 
-## 2. Xây dựng cây phân cấp
+Các tệp không thể đi tới theo cách diễn giải này được loại khỏi tài liệu phân tích; corpus nguồn không bị xóa hoặc ghi lại. Nhóm không khẳng định hỗ trợ đầy đủ việc thực thi TeX động, mọi package hoặc các bố trí tệp gốc mơ hồ.
 
-Sau khi nối nội dung từ các tệp thuộc đường biên dịch, bộ phân tích cú pháp chuyển văn bản thành cây logic.
+## 2. Hierarchy và các đơn vị nội dung
 
-### 2.1. Cấu trúc cây
+Mỗi phiên bản bắt đầu bằng một nút gốc tài liệu. Các lệnh chia mục tạo hệ tiêu đề lồng nhau; đoạn văn và các thành phần cấu trúc được hỗ trợ tổ chức nội dung bên dưới. Danh sách gạch đầu dòng, đánh số và mô tả giữ cấu trúc danh sách/mục thay vì bị dồn thành một câu.
 
-Mỗi phiên bản của bài báo được mô hình hóa thành một cây:
-- Gốc tài liệu: Đại diện cho toàn bộ tài liệu của phiên bản đó.
-- Các tầng trung gian: Tương ứng với các cấp mục `\chapter`, `\section`, `\subsection`, `\subsubsection` và `\paragraph`. Bộ phân tích cú pháp tự động nhận diện cấp bậc tương đối giữa các lệnh để gán mức phù hợp.
-- Môi trường liệt kê: Khối `\begin{itemize}` hoặc `\begin{enumerate}` là nút phân nhánh, mỗi mục con `\item` là một phần tử con ở cấp sâu hơn.
+Parser tách câu văn, công thức toán dạng khối và các khối hình/bảng. Việc tách câu xét đến các ngữ cảnh toán, trích dẫn, viết tắt và literal được hỗ trợ. Xử lý hình/bảng giữ lại chú thích có ý nghĩa và các lệnh khoa học trong phạm vi quy tắc chuẩn hóa; bước này không tái tạo điểm ảnh của những tệp hình đã bị loại khỏi bộ nguồn M1.
 
-### 2.2. Ba dạng nút lá
+Phần cảm ơn và phụ lục vẫn thuộc tài liệu khi cấu trúc nguồn nằm trong phạm vi hỗ trợ. Các vùng tài liệu tham khảo được trích riêng và loại khỏi hierarchy của nội dung chính. Macro chưa biết hoặc môi trường chưa xác minh có thể ngăn diễn giải strict; giữ lại một đoạn nguồn thô không đồng nghĩa đã diễn giải đúng đoạn đó.
 
-Nút lá là đơn vị nội dung nhỏ nhất trên cây, gồm:
-- Câu văn xuôi: Các đoạn văn bản thân bài được tách thành các câu đơn lẻ dựa trên dấu chấm ngắt câu. Các trường hợp không ngắt câu gồm: bên trong công thức toán, các từ viết tắt như i.e., e.g., et al., Fig. 1, Eq. 2, địa chỉ URL, và dấu chấm trong số thập phân như 3.1415.
-- Khối công thức toán: Nội dung của các môi trường toán khối như `\begin{equation}`, `\begin{align}`, `\begin{gather}` hoặc cặp dấu `$$...$$` được giữ thành một nút lá.
-- Hình ảnh và bảng biểu: Khối `\begin{figure}` và `\begin{table}` đều là nút lá dạng hình ảnh, giữ nguyên cấu trúc chú thích và nhãn.
+Các kiểm thử triển khai được rà soát gồm `test_m2_root_include_round2b.py` (tệp gốc mơ hồ, thứ tự include và đường dẫn tìm kiếm), `test_m2_caption_normalization.py` (mở rộng chú thích có giới hạn, toán, trích dẫn và nhãn), cùng các kiểm thử phân tích/danh sách/tài liệu tham khảo. Đây là bằng chứng từ rà soát mã nguồn; sự tồn tại của các kiểm thử fixture không tự chứng minh độ đúng ngữ nghĩa của toàn bộ dữ liệu.
 
-### 2.3. Quy tắc loại trừ và bao hàm
+## 3. Chuẩn hóa định dạng và công thức toán
 
-- Loại bỏ phần tài liệu tham khảo: Khối `\begin{thebibliography}` hoặc lệnh gọi tệp BibTeX `\bibliography` không đưa vào cây phân cấp vì danh mục trích dẫn được tách riêng sang bảng `bibtex`.
-- Giữ lại lời cảm ơn và phụ lục: Phần lời cảm ơn và phụ lục, thường viết dưới dạng không đánh số `\section*`, bắt buộc phải giữ lại trên cây phân cấp.
+Các lệnh bao định dạng và bố cục được hỗ trợ được loại bỏ hoặc chuẩn hóa, đồng thời giữ văn bản, phương trình và trích dẫn có ý nghĩa. Việc mở rộng macro literal có giới hạn: không được âm thầm diễn giải các phép mở rộng có chu trình, động hoặc phụ thuộc ngữ cảnh như nội dung khoa học đã biết.
 
-## 3. Chuẩn hóa nội dung
+Công thức toán trong dòng được biểu diễn nhất quán bằng dấu phân cách inline; các môi trường toán dạng khối được hỗ trợ được chuẩn hóa thành phần tử block-formula. Cách triển khai bảo vệ các vùng literal/verbatim và không khẳng định mọi cấu trúc TeX đều được chuyển đổi tương đương. Ghi chú chuẩn hóa và bằng chứng nguồn chưa xử lý được vẫn được giữ để rà soát.
 
-Văn bản thô được chuẩn hóa qua ba bước:
-- Dọn dẹp mã LaTeX: Xóa các lệnh định dạng không mang ngữ nghĩa, gồm lệnh căn lề `\centering`, tùy chọn vị trí `[htpb]`, lệnh kẻ bảng `\midrule`, `\toprule`, `\bottomrule`, và lệnh chỉnh cỡ chữ `\small`, `\large`.
-- Chuẩn hóa công thức toán: Toán nội dòng được đưa đồng nhất về `$ ... $`. Toán khối được đưa về `\begin{equation} ... \end{equation}`.
-- Chuyển `\bibitem` thành BibTeX: Với bài báo định nghĩa trích dẫn bằng lệnh `\bibitem` trong TeX, bộ phân tích cú pháp dùng biểu thức chính quy để bóc tách tác giả, tiêu đề, năm và tạp chí sang định dạng BibTeX.
+## 4. Trích xuất tài liệu tham khảo và thống nhất khóa trích dẫn
 
-Nguồn bibliography gồm `.bib`, `thebibliography`/`\bibitem` và các `.bbl` thuộc phạm vi hỗ trợ. Đường recovery có thể chỉ cứu được bibliography; trạng thái `bibliography_only` hoặc `bbl_fallback` không được tính là strict success của thân bài. Title/authors/year thiếu vẫn giữ null. Conflicts và alias map được giữ để kiểm định, không tự coi phép gộp là bằng chứng metadata đúng.
+Cách triển khai đọc các nguồn `.bib` và nội dung `thebibliography`/`\bibitem` tường minh được hỗ trợ, kèm xử lý `.bbl` có giới hạn và các nhánh phục hồi. Những trường hiện có được trích xuất mà không tạo thêm siêu dữ liệu bị thiếu. Vì vậy, bước phục hồi chỉ tài liệu tham khảo có thể thành công ngay cả khi nội dung chính không đạt điều kiện strict.
 
-## 4. Khử trùng lặp qua các phiên bản
+Trong phạm vi một bài báo, các tài liệu tham khảo trùng qua nhiều phiên bản được hợp nhất theo quy tắc định danh đã triển khai. Các trường bổ sung cho nhau được gộp; giá trị quan sát có xung đột được ghi nhận. Khóa chuẩn được chọn một cách xác định theo thứ tự phiên bản, ưu tiên bằng chứng strict hơn tài liệu tham khảo phục hồi khi áp dụng. Giữ trường hoặc khóa gặp trước là lựa chọn phục vụ tái lập, không phải bằng chứng độc lập rằng giá trị đó đúng.
 
-Khử trùng lặp chạy trên hai cấp độ:
+Mỗi phiên bản có một bảng ánh xạ bí danh. Các dạng `\cite` được hỗ trợ chỉ được viết lại khi khóa có bằng chứng trong chính phiên bản đó và ánh xạ đến một mục chuẩn hiện có. Trích dẫn chưa biết không được giải quyết bằng cách mượn bằng chứng không liên quan từ phiên bản khác. Ký tự đại diện trong `\nocite{*}` được giữ theo chính sách riêng và không được coi là bằng chứng rằng mọi mục đều đã được sử dụng.
 
-### 4.1. Khử trùng lặp mục trích dẫn
+## 5. Phân tích strict và xuất nội dung chính một phần
 
-Khi sửa bài, tác giả có thể đổi khóa trích dẫn hoặc cập nhật thông tin:
-- Hợp nhất các trường: Nếu hai mục trích dẫn ở hai phiên bản chỉ về cùng một tài liệu, hệ thống hợp nhất các trường thông tin. Ví dụ minh họa: phiên bản 1 dùng `vaswani2017` với title, author, year; phiên bản 2 dùng `vit_transformer` và thêm doi. Bản ghi gộp giữ key `vaswani2017` của version sớm hơn và đủ bốn trường. Mã `unify()` chọn key theo thứ tự version tất định, ưu tiên nguồn strict trước nguồn recovery khi áp dụng. Trường xung đột được ghi nhận; thứ tự lựa chọn không chứng minh giá trị nào đúng.
-- Đổi tên lệnh `\cite`: Trong ví dụ trên, `\cite{vit_transformer}` ở version sau đổi thành `\cite{vaswani2017}` theo alias map. Bibliography cần được kiểm chứng trong chính version chứa citation.
+Bộ chuyển đổi coverage-first, chỉ bật khi được lựa chọn, sử dụng cặp bằng chứng strict/phục hồi đã xác minh và kiểm tra dấu vân tay nguồn, định danh dữ liệu strict cùng các đoạn nguồn. Bộ chuyển đổi không chạy lại parser gốc hoặc thay đổi checkpoint gốc. Kết quả strict success hiện có vẫn giữ là strict; các vùng nội dung chính hữu ích được phục hồi tuân theo một hợp đồng partial riêng.
 
-### 4.2. Khử trùng lặp nội dung toàn văn
+Trong bộ chuyển đổi `coverage-first-partial-v1` được rà soát, các mảnh văn bản, trích dẫn và toán trong dòng được ghép lại thành câu ứng viên. Tiêu đề, thành phần, danh sách, hình và toán dạng khối được hỗ trợ sử dụng các loại phần tử gốc. Các vùng không diễn giải được/literal có thể được giữ trong tệp phụ (sidecar), nhưng bị loại khỏi phần tử nội dung chính đã diễn giải. Nội dung ngoài tài liệu tham khảo phải đạt ngưỡng tối thiểu: ít nhất 20 từ văn xuôi, hoặc ít nhất 5 từ kèm một vùng công thức/hình có nội dung đáng kể. Ngưỡng này biểu thị nội dung xuất hữu ích; đây không phải ngưỡng bảo đảm đúng ngữ nghĩa.
 
-Khử trùng lặp phần tử chạy sau bước dọn dẹp định dạng để tránh khoảng trắng làm lệch kết quả so sánh.
+`test_m2_coverage_first.py` kiểm tra rõ việc giữ nội dung khoa học chưa biết trong sidecar, chẩn đoán trích dẫn trong chính phiên bản, bảo vệ trích dẫn literal, loại nội dung chỉ có nguồn thô/tiêu đề/tài liệu tham khảo, kiểm tra đoạn nguồn và định danh xác định qua các phiên bản. Trường hợp thiếu bằng chứng trích dẫn vẫn được giữ ở mức chẩn đoán. Kết quả cuối `diagnostic_only` không xuất nội dung chính đạt điều kiện; nhãn cuối `failed` cũng có thể giữ một trạng thái không có TeX hợp lệ hoặc không có nguồn từ bản ghi gốc.
 
-Khi một câu hoặc công thức xuất hiện ở nhiều phiên bản với nội dung văn bản sau khi dọn dẹp trùng khớp nhau, hệ thống cấp phát một `element_id` duy nhất trong bảng `elements`. Cấu trúc cây của từng phiên bản được lưu riêng trong bảng `hierarchy`.
+## 6. Deduplication phần tử và xuất bản dữ liệu
 
-Ví dụ dưới đây thể hiện một bài báo gồm hai phiên bản có câu `s1` giữ nguyên nội dung nhưng nằm ở hai tiêu đề khác nhau qua hai phiên bản:
+Định danh phần tử được gán sau các bước làm sạch/chuẩn hóa được hỗ trợ. Nội dung đã chuẩn hóa không thay đổi có thể dùng chung `element_id` trong phạm vi bài báo, trong khi các cạnh hierarchy giữ vị trí riêng của từng phiên bản. Phần tử partial được chấp nhận qua bộ chuyển đổi đã kiểm tra riêng; việc phục hồi tạo được nút không nâng kết quả lên trạng thái strict.
 
-Bảng `elements`: lưu tập hợp phần tử phân biệt.
+Bộ chạy gốc kiểm tra quan hệ sở hữu, các cột, khóa duy nhất, tham chiếu/chu trình hierarchy và nút gốc tài liệu, rồi ghi và đọc lại các bảng Parquet phẳng. Bước hoàn tất của thành viên và hợp nhất nhóm bổ sung kiểm tra schema/số đếm/checksum trong phạm vi xác định. Pipeline cấu trúc này không chứng minh mọi phương trình, ranh giới mục, câu hoặc tài liệu tham khảo đều được diễn giải đúng.
 
-| **element_id** | **kind** | **content** |
-| :--- | :--- | :--- |
-| `2501-02642#root1` | `document` | Phiên bản 1 gốc |
-| `2501-02642#root2` | `document` | Phiên bản 2 gốc |
-| `2501-02642#h1` | `heading` | Introduction |
-| `2501-02642#h2` | `heading` | Background and Related Work |
-| `2501-02642#s1` | `sentence` | We study the citation matching problem on arXiv. |
-
-Bảng `hierarchy`: lưu các cạnh phân cấp theo phiên bản.
-
-| **version** | **element_id** | **parent_id** |
-| :--- | :--- | :--- |
-| 1 | `2501-02642#h1` | `2501-02642#root1` |
-| 1 | `2501-02642#s1` | `2501-02642#h1` |
-| 2 | `2501-02642#h2` | `2501-02642#root2` |
-| 2 | `2501-02642#s1` | `2501-02642#h2` |
-
-Cách lưu này giúp câu `s1` chỉ chiếm một dòng trong `elements`, trong khi `hierarchy` vẫn ghi nhận ở phiên bản 1 nó trực thuộc mục `h1`, còn ở phiên bản 2 nó trực thuộc mục `h2`.
-
-## 5. Kiểm định, checkpoint và benchmark
-
-Native runner kiểm tra schema phẳng, ID trùng, cạnh hierarchy liên kết đúng publication, chu trình và gốc document; sau đó xuất/đọc lại ba bảng Parquet và checksums. Từng version được chạy trong worker có timeout; timeout retryable không được đóng băng thành checkpoint hoàn tất. `empty_no_tex`, `input_error`, `source_unavailable`, `parse_error` và bibliography recovery được giữ riêng.
-
-Helper Colab xác minh archive/manifest/sidecar, fingerprint, native evidence và audit trước khi chứng nhận cohort. Nó xuất snapshot report bất biến với `READY.json`; complete nghĩa đủ cohort đã audit trong scope, không có nghĩa mọi version đều parse thành công. Tỷ lệ chỉ dùng versions thuộc cohort audit-verified; vẫn giữ raw outcomes riêng. Measured active time gồm verify/extract/parse/write/audit đã đo, không phải wall time cả campaign hoặc chỉ riêng parser.
+Số phần tử và mục BibTeX trước hợp nhất chưa được đo độc lập trong benchmark được cung cấp. Vì vậy, báo cáo không ước lượng mức giảm do deduplication từ số cạnh hierarchy, kích thước bảng cuối hoặc số phiên bản.

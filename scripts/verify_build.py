@@ -81,7 +81,7 @@ def verify():
             if not cache.is_file():
                 raise ValueError(f"Missing current execution evidence for {page.name}")
             executed.append(cache)
-            if any("from report_support import m2_" in node["content"] for node in nodes):
+            if any("from report_support import m2_" in node["content"] or "from final_report import m2_" in node["content"] for node in nodes):
                 m2_executed.append(cache)
     expected = len(list((BOOK / "m1").glob("*.ipynb"))) + len(list((BOOK / "m2").glob("*.ipynb")))
     if len(executed) != expected:
