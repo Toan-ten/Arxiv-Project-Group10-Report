@@ -2,21 +2,22 @@
 
 ## 1. Hướng dẫn chạy quy trình thu thập M1 trên Google Colab
 
-Quy trình thu thập dữ liệu Giai đoạn 1 vận hành trên máy ảo Google Colab ở chế độ **CPU-only** theo quy định môi trường chuẩn của đề bài, sử dụng sổ tay chính thức `notebooks/m1_pipeline_thu_thap_va_kiem_toan.ipynb` (commit ghim sổ tay `014ea31`, `main` chốt ngày 02/12/2026 tại `09ef066`).
+Quy trình thu thập dữ liệu Giai đoạn 1 vận hành trên máy ảo Google Colab ở chế độ **CPU-only** theo quy định môi trường chuẩn của đề bài, sử dụng sổ tay chính thức `notebooks/m1_pipeline_thu_thap_va_kiem_toan.ipynb` trên nhánh `refactor/m1-structure`. Bộ dữ liệu cuối chạy ở runtime `1fb4f6f` (Khôi, Toàn, Anh) và `f08804f` (Đạt); bản sổ tay hiện hành ghim `f08804f`, runtime mới nhất, chứa đủ chính sách của `1fb4f6f`.
 
 Các bước thực hiện trên Colab:
 
-1. **Chọn runtime CPU:** Vào trình đơn *Thời gian chạy* $\rightarrow$ *Đổi loại thời gian chạy* $\rightarrow$ chọn **CPU** (Python 3.11/3.12). Ô cấu hình từ chối chạy nếu phát hiện `COLAB_GPU=1` hoặc `COLAB_TPU_ADDR`.
+1. **Chọn runtime CPU:** Vào trình đơn *Thời gian chạy* $\rightarrow$ *Đổi loại thời gian chạy* $\rightarrow$ chọn **CPU**. Ô cấu hình từ chối chạy nếu phát hiện `COLAB_GPU=1` hoặc `COLAB_TPU_ADDR`, hoặc nếu kernel đã nạp `src` trước khi checkout.
 2. **Khai báo Colab Secrets bắt buộc:** Thêm hai khóa `KAGGLE_API_TOKEN` và `SEMANTIC_SCHOLAR_API_KEY` trong mục *Secrets* của Colab và cấp quyền truy cập cho sổ tay (tuyệt đối không in hoặc ghi khóa ra mã nguồn, log hay điểm khôi phục).
 3. **Ô 1 — Cấu hình Colab, gắn Drive và ghim SHA runtime:**
-   Gắn Google Drive tại `/content/drive`, nhân bản kho mã nguồn, chuyển tới đúng mã SHA thực thi `M1_RUNTIME_COMMIT = "54e13ad6ef806546e8c720341c5d502f3f306f35"`, cài đặt `requirements.txt` và nạp dải ID tất định của thành viên qua `build_member_selection()` từ `config/group10_id_ranges.json` (đặt `COHORT_LIMIT = None` để chạy đủ 5.000 vị trí ID, hoặc `COHORT_LIMIT = 1` cho chạy thử 1 lô 100 ID ở thư mục riêng):
+   Nhập `MSSV`, gắn Google Drive tại `/content/drive`, nhân bản kho mã nguồn, chuyển tới đúng SHA `M1_RUNTIME_COMMIT = "f08804fbcfeb2850c0306eb8cff173930ed47fe5"`, cài `requirements.txt`, tạo cấu hình mặc định `M1Config()` và nạp dải ID tất định qua `build_member_selection()` từ `config/group10_id_ranges.json`. `COHORT_LIMIT = None` chạy đủ 50 lô (5.000 vị trí ID) vào `MyDrive/M1-pipeline-optimization-full/<MSSV>/`; giá trị 1..50 chạy thử số lô đầu tiên vào thư mục pilot riêng:
    ```python
-   from src.m1_workflow import build_member_selection
+   from src.m1_workflow import M1Config, build_member_selection
 
+   M1_CONFIG = M1Config()
    SELECTION = build_member_selection(MSSV, COHORT_LIMIT)
    ```
 4. **Ô 2 — Pha thu thập arXiv (`run_m1_arxiv_member`):**
-   Chuẩn bị/xác minh snapshot & index Kaggle, xác nhận danh sách bài và phiên bản qua Atom API (lô $\le 20$ ID) và tải mã nguồn từng phiên bản `/src/{id}vN` với `auto_resume_429=True`:
+   Chuẩn bị/xác minh snapshot & index Kaggle, xác nhận danh sách bài và phiên bản qua Atom API (lô $\le 20$ ID) và tải mã nguồn từng phiên bản `/src/{id}vN`. `M1Config()` bật sẵn tự tiếp tục sau HTTP 429 (tối đa 1 lần mỗi lô, 2 lần mỗi phiên, nghỉ 300–600 giây):
    ```python
    from src.m1_workflow import run_m1_arxiv_member
 
@@ -26,15 +27,11 @@ Các bước thực hiện trên Colab:
        local_root=LOCAL_ROOT,
        cohort_limit=COHORT_LIMIT,
        kaggle_token=KAGGLE_API_TOKEN,
-       auto_resume_429=True,
-       auto_resume_429_max_per_cohort=1,
-       auto_resume_429_max_per_session=2,
-       auto_resume_429_cooldown_min_seconds=300,
-       auto_resume_429_cooldown_max_seconds=600,
+       config=M1_CONFIG,
    )
    ```
 5. **Ô 3 — Pha thu thập Semantic Scholar (`run_m1_s2_member`):**
-   Chạy chiến lược `reference_strategy="batch_m1"` (lô tối đa 100 ID kết hợp fallback phân trang) kèm tự tiếp tục có giới hạn sau HTTP 429:
+   `M1_CONFIG.s2.reference_strategy` mặc định là `"batch_m1"` (lô tối đa 100 ID kết hợp fallback phân trang):
    ```python
    from src.m1_workflow import run_m1_s2_member
 
@@ -44,44 +41,43 @@ Các bước thực hiện trên Colab:
        local_root=LOCAL_ROOT,
        semantic_scholar_api_key=S2_API_KEY,
        cohort_limit=COHORT_LIMIT,
-       reference_strategy="batch_m1",
-       auto_resume_429=True,
-       auto_resume_429_max_per_cohort=1,
-       auto_resume_429_max_per_session=2,
-       auto_resume_429_cooldown_min_seconds=300,
-       auto_resume_429_cooldown_max_seconds=600,
+       config=M1_CONFIG,
    )
    ```
 6. **Ô 4 — Kiểm định, chuẩn hóa bảng làm việc và xuất chính thức:**
-   Sau hai pha thu thập, gọi riêng `run_m1_validation_member()` (`m1-validation-v2`). Khi `VALIDATION_RESULT["status"] == "completed"`, gọi `run_m1_normalization_member()` (`m1-tables-v3`) để tạo bảng làm việc tại `exports/<fingerprint>/working/`. Chỉ bật `RUN_OFFICIAL_EXPORT = True` để gọi `run_m1_official_export_member()` khi toàn bộ kiểm tra chặn (`_official_blockers`) đã sạch:
+   Sau hai pha thu thập, gọi `run_m1_validation_member()` (`m1-validation-v2`). Khi `VALIDATION_RESULT["status"] == "completed"`, gọi `run_m1_normalization_member()` (`m1-tables-v3`) để tạo bảng làm việc trong `07_tables/<phạm vi>/working/`. Chỉ đặt `RUN_OFFICIAL_EXPORT = True` để gọi `run_m1_official_export_member()` khi toàn bộ kiểm tra chặn (`_official_blockers`) đã sạch; bảng chính thức nằm trong `07_tables/<phạm vi>/official/`:
    ```python
-   from src.m1_workflow import (
-       run_m1_validation_member,
-       run_m1_normalization_member,
-       run_m1_official_export_member,
-   )
+   from src.m1_workflow import run_m1_validation_member, run_m1_normalization_member
 
    VALIDATION_RESULT = run_m1_validation_member(
-       MSSV, drive_root=DRIVE_ROOT, local_root=LOCAL_ROOT, cohort_limit=COHORT_LIMIT,
+       MSSV, drive_root=DRIVE_ROOT, local_root=LOCAL_ROOT,
+       cohort_limit=COHORT_LIMIT, config=M1_CONFIG,
    )
    if VALIDATION_RESULT.get("status") == "completed":
        WORKING_RESULT = run_m1_normalization_member(
            MSSV, drive_root=DRIVE_ROOT, local_root=LOCAL_ROOT, cohort_limit=COHORT_LIMIT,
        )
    ```
-   Khi phiên Colab bị ngắt, người vận hành chỉ cần xác nhận không còn tiến trình nào khác ghi trên cùng phạm vi, rồi chạy lại ô tương ứng với cùng cấu hình thành viên, `COHORT_LIMIT` và `DRIVE_ROOT`.
+   Khi phiên Colab bị ngắt, mở phiên mới (máy ảo mới), xác nhận không còn tiến trình nào khác giữ khóa `.locks/phase_writer_<MSSV>.lock` trên cùng thư mục, rồi chạy lại các ô với cùng `MSSV`, `COHORT_LIMIT` và thư mục Drive. Pha cần corpus sẽ tự khôi phục archive lô từ `01_archives/`.
 
 ## 2. Tổng hợp ngoại tuyến và nạp dữ liệu vào kho báo cáo
 
-Báo cáo Jupyter Book không tự thực hiện crawl qua mạng. Sau khi thu thập bằng chứng chính thức (`official/` và `evidence/`) của các thành viên về máy cục bộ, nhóm sử dụng bộ công cụ ngoại tuyến trong kho mã để kiểm chứng và kết xuất dữ liệu cho báo cáo:
-- `scripts/verify_m1_group_tables.py`: Kiểm tra đồng bộ runtime, schema Arrow, checksum shard và tính không giao nhau giữa 4 bộ bảng `official/` của nhóm.
-- `scripts/m1_group_statistics.py`: Tính toán thống kê nhóm và từng thành viên từ `official/` và báo cáo validation, xuất ra `m1_summary.json`, `m1_member_table.csv` và `m1_distributions.csv`.
-- `scripts/m1_group_benchmark.py`: Tổng hợp bằng chứng phiên, thời gian chờ, RAM và dung lượng đĩa từ `evidence/<MSSV>/{reports,logs}`, xuất ra `m1_benchmark.json` và `m1_benchmark_sessions.csv`.
+Báo cáo Jupyter Book không tự thực hiện crawl qua mạng. Nhóm sao chép chỉ đọc thư mục Drive của từng thành viên (`03_sessions/`, `04_arxiv_batches/logs/`, `05_checkpoints/`, `06_validation/`, `07_tables/`) về máy cục bộ, rồi dùng bộ công cụ ngoại tuyến trong kho mã để kiểm chứng và kết xuất dữ liệu cho báo cáo. Runtime chốt của từng thành viên được khai báo một lần trong `config/m1_final_runtimes.json` và các script dưới đây đều đọc từ đó:
+- `scripts/verify_m1_group_tables.py`: Kiểm tra mỗi bộ `official/` đúng runtime chốt của chính thành viên đó, cùng hợp đồng `m1-tables-v3`, cùng schema Arrow, đúng checksum shard và không chồng ID giữa 4 bộ bảng.
+- `scripts/m1_group_statistics.py`: Tính toán thống kê nhóm và từng thành viên từ `official/` và báo cáo validation, xuất ra `m1_summary.json`, `m1_member_table.csv` và `m1_distributions.csv` (sách lưu bản nén `.gz`).
+- `scripts/m1_group_benchmark.py`: Tổng hợp bằng chứng phiên, thời gian chờ, RAM và dung lượng đĩa từ `03_sessions/`, `04_arxiv_batches/logs/` và `05_checkpoints/`, xuất ra `m1_benchmark.json` (sách lưu bản nén `.gz`) và `m1_benchmark_sessions.csv`. Phiên có commit ngoài tập runtime chấp nhận bị gắn cờ `runtime_mismatch`.
+- `scripts/m1_crawl_timeline.py`: Dựng `m1_crawl_timeline.csv` (ngày crawl, số phiên theo pha) từ bằng chứng trên.
+- `scripts/m1_safety_limits_report.py`: Phân phối kích thước archive/giải nén so với giới hạn an toàn, đọc `06_validation/`, xuất ra `m1_safety_limits.csv` và `m1_safety_limits.json`.
+- `rclone lsjson` trên thư mục `01_archives/` của từng thành viên (chỉ đọc): danh sách tệp archive cohort và số byte, lưu thành `m1_archive_listing.csv`.
 
 Các tệp số liệu trong thư mục `report_book/data/`:
-- `m1_summary.json`, `m1_member_table.csv`, `m1_distributions.csv`: Số liệu thống kê M1 theo từng thành viên và tổng hợp nhóm.
-- `m1_benchmark.json`, `m1_benchmark_sessions.csv`: Số liệu đo hiệu năng theo từng phiên, pha, thành viên và nhóm (`m1-group-benchmark-v1`).
-- `m1_parameters.csv`: Bảng tham số và cơ chế vận hành M1 (đối chiếu runtime chốt `54e13ad`).
+- `m1_summary.json`, `m1_member_table.csv`, `m1_distributions.csv.gz`: Số liệu thống kê M1 theo từng thành viên và tổng hợp nhóm.
+- `m1_group_tables_check.json`: Kết quả kiểm tra liên thành viên của `verify_m1_group_tables.py`.
+- `m1_benchmark.json.gz`, `m1_benchmark_sessions.csv`, `m1_crawl_timeline.csv`, `m1_archive_listing.csv`: Số liệu đo hiệu năng theo từng phiên, pha, thành viên và nhóm, cùng dung lượng archive trên Drive.
+- `m1_safety_limits.csv`, `m1_safety_limits.json`: Phân phối kích thước so với giới hạn an toàn.
+- `m1_s2_batch_experiment.csv`, `m1_s2_batch_experiment.json`: Thí nghiệm cỡ lô Semantic Scholar.
+- `m1_discovery_probe.csv`: Dữ liệu thăm dò nguồn khám phá trên 100 ID.
+- `m1_parameters.csv`: Bản sao `docs/operations/m1_parameters_key.csv` của repo code: tham số vận hành M1 ở runtime chốt.
 - `m2_summary.json`, `m2_benchmark.json`: Số liệu thống kê và hiệu năng của Giai đoạn 2.
 
 Sau khi cập nhật dữ liệu trong `report_book/data/`, thực thi lại các sổ tay phân tích để lưu output và biên dịch sách:

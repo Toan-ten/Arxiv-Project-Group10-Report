@@ -4,7 +4,16 @@
 
 Giai đoạn 1 xây dựng tập dữ liệu thô từ kho lưu trữ mở arXiv và đồ thị trích dẫn Semantic Scholar để làm đầu vào cho bước phân tích cú pháp ở Giai đoạn 2 và mô hình đối sánh trích dẫn ở Giai đoạn 3.
 
-Mốc mã nguồn vận hành chốt cho Giai đoạn 1 (đối chiếu ngày 02/12/2026): nhánh `main` tại `09ef066`, mã thực thi (`M1_RUNTIME_COMMIT`) ghim tại `54e13ad` (`54e13ad6ef806546e8c720341c5d502f3f306f35`), và commit cấu hình sổ tay Colab `014ea31`. Sổ tay Colab nhập các API công khai từ `src.m1_workflow` (xuất lại từ `src.m1_phases`, triển khai nội bộ trong `src.m1_phase_modules`) để điều phối pipeline 5 pha tuần tự:
+Bộ dữ liệu M1 cuối được chạy lại từ đầu ngày 03–04/12/2026 trên mã nguồn đã tổ chức lại (nhánh `refactor/m1-structure`), với runtime chốt khai báo theo từng thành viên trong `config/m1_final_runtimes.json`:
+
+| **Thành viên** | **Runtime (`M1_RUNTIME_COMMIT`)** | **Ghi chú** |
+| :--- | :--- | :--- |
+| Trần Văn Tấn Khôi, Nguyễn Văn Toàn, Trương Tuấn Anh | `1fb4f6f` (`1fb4f6f0b30461a1ce0a95bde2bec0205c1dc1cf`) | Runtime chung của đợt chạy lại |
+| Lê Thành Đạt | `f08804f` (`f08804fbcfeb2850c0306eb8cff173930ed47fe5`) | `1fb4f6f` cộng thêm một sửa lỗi ở pha S2 (mục 2 bên dưới) |
+
+Hai runtime có cùng chính sách thu thập, kiểm định và cùng hợp đồng bảng `m1-tables-v3`. `f08804f` chỉ thêm một bước: khi pha S2 chạy trên máy ảo mới chưa có corpus cục bộ, pha này khôi phục archive của lô từ Drive trước khi so tiêu đề/tác giả arXiv với bản ghi S2 lệch danh tính. Thiếu bước này, ba bài của Lê Thành Đạt (`2507.19111`, `2507.21205`, `2507.21307`, lô 75/96/97) bị kẹt ở `arxiv_identity_mismatch` ở mọi lần chạy lại. Dữ liệu chạy bằng runtime cũ `54e13ad` (02/12/2026) không tương thích với bố cục mới nên không được dùng cho các số liệu trong sách.
+
+Sổ tay Colab `notebooks/m1_pipeline_thu_thap_va_kiem_toan.ipynb` nhập API công khai từ `src.m1_workflow` (xuất lại từ `src.m1_phases`; phần triển khai nằm trong các gói `src.m1.{arxiv,s2,http,runtime,storage,archive,validation,tables,phases}`) để điều phối pipeline 5 pha tuần tự:
 
 ```{mermaid}
 flowchart LR
@@ -17,7 +26,7 @@ flowchart LR
 Trách nhiệm từng pha:
 1. **Thu thập arXiv (`run_m1_arxiv_member()`):** Yêu cầu `KAGGLE_API_TOKEN` để chuẩn bị và xác minh snapshot/index Kaggle trước khi discovery. Quét toàn bộ 20.000 vị trí ID được giao qua Atom API (`id_list` tối đa 20 ID/request), xác định danh sách mọi phiên bản (`v1..vN`), tải từng phiên bản qua `https://export.arxiv.org/src/{id}vN`, loại bỏ tệp hình ảnh và áp dụng chính sách trích xuất `source-extract-v2`, `html-submission-v1`, `zip-signature-v1`, `bbl-exception-v1`.
 2. **Thu thập Semantic Scholar (`run_m1_s2_member()`):** Yêu cầu `SEMANTIC_SCHOLAR_API_KEY`. Gọi chiến lược `batch_m1` (lô tối đa 100 ID) lấy metadata và references, tự động chuyển về phân trang đối với bài thiếu danh sách hoặc lệch `referenceCount`, lưu toàn bộ bằng chứng vào checkpoint S2 độc lập (không ghi đè corpus arXiv).
-3. **Kiểm định bằng chứng (`run_m1_validation_member()`, quy tắc `m1-validation-v2`):** Khôi phục archive từng lô vào ổ cục bộ để kiểm tra SHA-256 và hợp đồng lưu trữ, đối soát checkpoint S2, hợp nhất metadata hiệu lực trong bộ nhớ qua `s2_integration.effective_metadata()`, phân loại `ready_for_m2`, `ready_for_m3`, `source_exceptions` và sinh `evidence_fingerprint`.
+3. **Kiểm định bằng chứng (`run_m1_validation_member()`, quy tắc `m1-validation-v2`):** Khôi phục archive từng lô vào ổ cục bộ để kiểm tra SHA-256 và hợp đồng lưu trữ, đối soát checkpoint S2, hợp nhất metadata hiệu lực trong bộ nhớ qua `src.m1.s2.integration.effective_metadata()`, phân loại `ready_for_m2`, `ready_for_m3`, `source_exceptions` và sinh `evidence_fingerprint`.
 4. **Chuẩn hóa tạo bảng làm việc (`run_m1_normalization_member()`, hợp đồng `m1-tables-v3`):** Chiếu dữ liệu sang hai bảng làm việc `papers.parquet`, `references.parquet` cùng `coverage.csv`, `reference_conflicts.json`, `normalization_report.json` và kiểm toán/chuyển đổi ngoại lệ `.bbl` ngoài corpus.
 5. **Xuất bản chính thức (`run_m1_official_export_member()`):** Chỉ cho phép xuất `official/data/{papers,references}/part-*.parquet` và `official/manifest.json` khi toàn bộ điều kiện trong `_official_blockers` đều trống (kiểm định hoàn tất, mọi ID sẵn sàng/không tồn tại/ngoại lệ source có ghi chú, không còn lô S2 dở dang, `evidence_fingerprint` giữa kiểm định và chuẩn hóa khớp nhau). Ngoài ra, hàm `run_m1_member()` hỗ trợ chạy tuần tự từ pha 1 đến pha 4 trên cùng phạm vi.
 
@@ -34,20 +43,16 @@ Nhóm 10 phụ trách bốn dải số hiệu arXiv liên tục trong năm 2025,
 
 Tổng quy mô khảo sát là **20.000 vị trí ID ứng viên** (200 lô, mỗi lô 100 ID), không phân biệt chuyên ngành (Q&A câu 1). Cả nhóm vận hành thống nhất cùng một pipeline, mã nguồn và hợp đồng xuất bảng; sau đó tách dữ liệu theo phạm vi của từng thành viên khi công bố (Q&A câu 5). Với mỗi bài báo hợp lệ, hệ thống tải toàn bộ các phiên bản hiện có; bài báo chỉ nộp một lần được gán hậu tố `v1`.
 
-### Ngày thu thập và mốc checkpoint (theo Q&A câu 23.3)
+### Ngày thu thập (theo Q&A câu 23.3)
 
-Các bảng ngày crawl, số phiên, runtime, độ phủ discovery và mốc checkpoint được dựng từ dữ liệu trong [chương benchmark](07-benchmark.ipynb). Nguồn gồm `data/m1_crawl_timeline.csv`, `data/m1_checkpoint_summary.csv` và `data/m1_benchmark*.json/csv`, sinh ngoại tuyến bằng `scripts/m1_group_benchmark.py` và `scripts/m1_crawl_timeline.py`. Bằng chứng truy nguyên đầy đủ nằm tại `local_runs/m1_final_2026-12-02/benchmark_T/` trong workspace đối chiếu.
+Bảng ngày thu thập theo thành viên và pha nằm ở [chương hiệu năng](07-benchmark.ipynb) (Bảng 3.3, Hình 3.1). Bảng được dựng khi biên dịch sách từ `data/m1_crawl_timeline.csv`, do `scripts/m1_crawl_timeline.py` sinh ra. Đầu vào là bản sao chỉ đọc thư mục Drive của từng thành viên (`03_sessions/`, `04_arxiv_batches/logs/`, `05_checkpoints/`, `06_validation/`, `07_tables/`).
 
-Biên đầu/cuối giữ nguyên UTC, lấy từ `session_envelopes` và `stage_observations`; khoảng giữa hai biên có thể gồm ngày nghỉ, nhiều runtime và phiên bị ngắt. Số `session_id` pipeline không chứng minh số kernel Colab vật lý. Pha chuẩn hóa và xuất chính thức chưa có phép đo phiên; số phiên bằng 0 không có nghĩa là pha chưa từng chạy.
-
-Discovery dùng `discovery.query_started_at`, `queried_at`, `reverified_at` và `revision_history.retrieved_at` trong attempt log. Cache giữ ngày truy xuất gốc. Mốc cuối là biên bằng chứng theo từng ID, không phải ngày chốt đồng loạt cả dải và không chứng nhận các phiên bản được cập nhật sau đó. Log chưa ghép được với phiên không được dùng để suy thêm phiên hoặc runtime. `updated_at` checkpoint chỉ là mốc ghi tiến độ; `created_at` official chỉ là mốc xuất bảng, không thay ngày discovery hoặc thời gian chạy.
+Mốc đầu và cuối giữ theo UTC. Khoảng giữa hai mốc có thể gồm thời gian nghỉ và các phiên bị ngắt. Mốc khám phá lấy từ thời điểm gửi request Atom và lấy lịch sử phiên bản ghi trong attempt log của từng lô. Đây là mốc bằng chứng theo ID, không phải ngày chốt đồng loạt cả dải: phiên bản arXiv công bố sau mốc này không có trong dữ liệu.
 
 :::{note}
-**Trạng thái đối chiếu: INCOMPLETE.** Lê Thành Đạt, Nguyễn Văn Toàn và Trương Tuấn Anh có dữ liệu official đã kiểm định bằng runtime `54e13ad`. Số liệu của **Trần Văn Tấn Khôi là TẠM (`PROVISIONAL`)**, lấy từ bảng working và kiểm định `m1-validation-v2` trên runtime `54e13ad`, sau khi hoàn tất S2 50/50 lô. Chưa có official của Khôi.
+**Trạng thái bàn giao.** Cả bốn thành viên có bộ bảng official sinh bằng đúng runtime chốt. `scripts/verify_m1_group_tables.py` kiểm bốn bộ bảng và không phát hiện lỗi: 20.000 dòng `papers`, 360.383 dòng `references`, không có vị trí ID nào vắng mặt. Thống kê ở [chương thống kê](06-statistics.ipynb) có trạng thái `COMPLETE`.
 
-Thống kê tạm loại ba ID: `2508.08121`, `2508.11805` thiếu `version_history` do arXiv Atom API trả 403 ngày 02/12/2026; `2508.12308` có source HTML, dự kiến được phân loại `no_tex_source` khi chạy lại pha arXiv. Mẫu số phần đã đánh giá của Khôi là **4.997 vị trí**, so với **5.000 vị trí được giao**; hai tập nền được ghi riêng trong bảng thống kê.
-
-Benchmark giữ runtime thực tế của từng phiên: phần arXiv của Khôi có runtime cũ hoặc không xác định, còn S2/kiểm định mới có bằng chứng `54e13ad`. Không coi toàn bộ lịch sử là một lượt chạy trên runtime chốt. Môi trường thiếu trường đo vẫn là `UNVERIFIED`; thời gian đầu-cuối và kích thước chưa đủ bằng chứng giữ `N/A`.
+Benchmark ở [chương hiệu năng](07-benchmark.ipynb) có trạng thái `INCOMPLETE`. Lý do: hai pha chuẩn hóa và xuất bảng không có phiên đo, manifest official chưa liệt kê archive cohort, và một số phiên Colab bị ngắt trước khi ghi đủ bằng chứng. Chương này báo *thời gian đã biết* kèm phạm vi, không tự bù phần thiếu.
 :::
 
 ## 3. Chiến lược tập mẫu thử nghiệm tất định
@@ -76,7 +81,7 @@ working_corpus/
 ```
 
 Chức năng của từng tệp trong thư mục bài báo:
-- `manifest.json`: Lưu trạng thái tổng hợp (`status`, `discovery_status`, `version_status`, `metadata_status`, `references_status`), chi tiết từng phiên bản trong `versions` (`status`, `source_status`, `files`, `file_checksums` SHA-256, `archive_bytes`, `extracted_bytes`, `kept_bytes`, `removed_files`, `bbl_policy`, `extraction_policy`, `policy_reopen_history`, nhật ký lỗi) và mã phân công thành viên (`mssv`) theo cấu hình nội bộ.
+- `manifest.json`: Lưu trạng thái tổng hợp (`status`, `discovery_status`, `version_status`, `metadata_status`, `references_status`), chi tiết từng phiên bản trong `versions` (`status`, `source_status`, `files`, `file_checksums` SHA-256, `archive_bytes`, `extracted_bytes`, `kept_bytes`, `removed_files`, `bbl_policy`, `extraction_policy`, nhật ký lỗi) và mã phân công thành viên (`mssv`) theo cấu hình nội bộ.
 - `metadata.json`: Lưu tiêu đề, danh sách tác giả, ngày nộp bản đầu (`submission_date`), danh sách ngày cập nhật (`revised_dates`), nơi công bố (`venue`), danh sách phiên bản (`versions`) và nguồn gốc dữ liệu (`provenance`).
 - `references.json`: Lưu toàn bộ danh mục tài liệu tham khảo thô lấy từ Semantic Scholar (bao gồm cả các mục không có arXiv ID), `provenance` và `coverage` (`complete`, `continuation`, `reported_total`, `retrieved_count`).
 
@@ -87,7 +92,7 @@ Quy tắc lưu trữ phiên bản:
 
 ## 5. Lược đồ hai bảng dữ liệu xuất bản (`m1-tables-v3`)
 
-Từ bằng chứng corpus và checkpoint S2, module `src.m1_tables` chiếu dữ liệu sang hai bảng Parquet theo hợp đồng `m1-tables-v3` (khai báo schema Arrow tường minh):
+Từ bằng chứng corpus và checkpoint S2, module `src.m1.tables.projection` chiếu dữ liệu sang hai bảng Parquet theo hợp đồng `m1-tables-v3` (khai báo schema Arrow tường minh):
 
 Bảng `papers`: mỗi bài phát hiện tồn tại có metadata hợp lệ đều có một hàng (kể cả khi source một phiên bản gặp lỗi vĩnh viễn theo Q&A 23.2).
 

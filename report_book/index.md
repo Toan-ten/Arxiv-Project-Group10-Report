@@ -45,11 +45,11 @@ Con số 20.000 là số vị trí cần kiểm tra trên arXiv, không phân bi
 Báo cáo gồm hai phần nội dung và một phụ lục:
 
 Phần 1: Giai đoạn 1, Thu thập dữ liệu
-- 01. Tổng quan và phạm vi thu thập: Quy trình 5 pha trên runtime chốt `54e13ad`, phạm vi 20.000 vị trí ID, cấu trúc lưu trữ `contract_version = 2` và lược đồ hai bảng `papers`, `references` (`m1-tables-v3`).
+- 01. Tổng quan và phạm vi thu thập: Quy trình 5 pha trên runtime chốt `1fb4f6f`/`f08804f`, phạm vi 20.000 vị trí ID, cấu trúc lưu trữ `contract_version = 2` và lược đồ hai bảng `papers`, `references` (`m1-tables-v3`).
 - 02. Khám phá bài báo và danh sách phiên bản: So sánh các phương thức tiếp cận, khảo sát thực nghiệm 100 ID, bóc tách Atom XML lô 20 và xác định mọi phiên bản.
 - 03. Thu thập và trích xuất mã nguồn LaTeX: Tải gói nguồn từ `export.arxiv.org/src/`, nhận diện đa định dạng (`zip-signature-v1`, `html-submission-v1`), lọc ảnh, ngoại lệ `bbl-exception-v1`, bản ghi rỗng/404 và chính sách `source-extract-v2`.
 - 04. Thu thập tài liệu tham khảo: Chiến lược `batch_m1` trên Semantic Scholar Graph API kèm fallback phân trang, xác minh danh tính (`s2_merged_arxiv_record_v1`, `s2_foreign_arxiv_record_v1`, `s2_other_arxiv_record_v1`), quy ước `ref_submission_date` và cổng xuất chính thức.
-- 05. Khả năng chịu lỗi và kiên cố lưu trữ: Phân loại lỗi, bộ điều tiết đơn điệu, backoff tỷ lệ vàng/hàm mũ, `auto_resume_429`, phục hồi đa tầng kèm kiểm tra SHA-256 và chính sách mở lại một lần.
+- 05. Khả năng chịu lỗi và kiên cố lưu trữ: Phân loại lỗi, bộ điều tiết đơn điệu, backoff tỷ lệ vàng/hàm mũ, `auto_resume_429`, khóa một writer, nhiều phiên Colab nối tiếp, phục hồi đa tầng kèm kiểm tra SHA-256.
 - 08. Tham số và cơ chế đã chọn: Cấu hình tham số vận hành M1, giới hạn an toàn, cơ chế điều tiết mạng và phục hồi phiên.
 - 06. Thống kê dữ liệu: Năm chỉ số theo đề bài theo từng thành viên và toàn nhóm (kèm tử số, mẫu số, đơn vị) cùng các biểu đồ phân bố phiên bản, dung lượng và nguồn trích dẫn.
 - 07. Đánh giá hiệu năng: Kết quả đo theo phiên và tổng hợp toàn nhóm trên Google Colab CPU, bao gồm thời gian chờ retry/delay, RAM và dung lượng đĩa.

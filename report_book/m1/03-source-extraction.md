@@ -10,7 +10,7 @@ Sau khi xác định danh sách các phiên bản từ `v1` đến `vN`, hệ th
 | **Công cụ dòng lệnh** [@arxiv-downloader] | Tiện ích CLI đóng gói sẵn | `arxiv-downloader <id> -s -d ./downloads` | **Không sử dụng:** Khó tích hợp kiểm soát lỗi chi tiết, không lọc tệp ảnh trong luồng giải nén tạm và không đồng bộ bộ điều tiết tốc độ với `CorpusStorage`. |
 | **Kho lưu trữ đám mây hàng loạt** [@arxiv-s3-bulk; @arxiv-bulk-access] | Amazon S3 (`s3://arxiv/src/`, `requester-pays`) hoặc Google Cloud Storage (`gs://arxiv-dataset`) | `aws s3 cp` hoặc `s3cmd` theo gói tháng `arXiv_src_YYMM_NNN.tar` | **Không phù hợp:** Gói `.tar` hàng TB chứa toàn bộ bài báo kèm tệp ảnh, vượt quá giới hạn ổ đĩa 107,72 GB của máy ảo Google Colab và không bảo đảm trạng thái từng `vN` tức thời. |
 
-Do đó, module `src.arxiv_source` tải trực tiếp từng phiên bản qua điểm cuối chuyên dụng:
+Do đó, module `src.m1.arxiv.source` tải trực tiếp từng phiên bản qua điểm cuối chuyên dụng:
 $$\text{https://export.arxiv.org/src/}\{arxiv\_id\}\text{v}\{N\}$$
 
 Hệ thống chỉ gửi yêu cầu tới `export.arxiv.org` kèm tiêu đề `User-Agent` định danh nhóm, tuyệt đối không gọi vào tên miền giao diện người dùng `arxiv.org` để tránh kích hoạt chặn tự động (HTTP 403) [@arxiv-mimetypes].
@@ -60,14 +60,14 @@ Mọi phiên bản được phát hiện trong danh sách `v1..vN` đều phải
 
 ### Giới hạn an toàn giải nén
 
-Để phòng chống tấn công ghi đè đường dẫn và bom nén khi giải nén từ nguồn mở, `src.arxiv_source` áp đặt các lớp bảo vệ sau (chi tiết toàn bộ ngưỡng, đơn vị và căn cứ được tổng hợp tại trang [Tham số và cơ chế đã chọn](08-parameters.ipynb)):
+Để phòng chống tấn công ghi đè đường dẫn và bom nén khi giải nén từ nguồn mở, `src.m1.arxiv.source` áp đặt các lớp bảo vệ sau (chi tiết toàn bộ ngưỡng, đơn vị và căn cứ được tổng hợp tại trang [Tham số và cơ chế đã chọn](08-parameters.ipynb)):
 1. **Chống path traversal và ký tự cấm:** Từ chối mọi mục có đường dẫn tuyệt đối, chứa `..`, dấu `\`, ký tự `< > : " | ? *`, ký tự điều khiển hoặc độ dài vượt giới hạn.
 2. **Chặn liên kết và tệp đặc biệt:** Từ chối mọi symbolic link, hardlink, FIFO, file thiết bị hoặc sparse file ngay cả khi tệp đó thuộc diện sẽ bị lọc.
 3. **Giới hạn kích thước và số lượng thành viên:** Tối đa **100 MiB** cho tệp tải về (`MAX_DOWNLOAD_BYTES`), tối đa **1 GiB** cho tổng dung lượng giải nén tạm (`MAX_UNPACKED_BYTES`, xóa ngay thư mục tạm sau khi lọc ảnh) và tối đa **10.000** thành viên trong một archive (`MAX_MEMBERS`).
 
-### Điều chỉnh chính sách và mở lại một lần khi tiếp tục phiên
+### Các lỗi ở runtime cũ dẫn tới chính sách hiện hành
 
-Phiên bản từng thất bại dưới chính sách cũ được `CorpusStorage.resume()` mở lại **đúng một lần** (khi chưa có thư mục `vN/` và chưa có `files`/`file_checksums`), đồng thời lưu vết lỗi cũ trong mảng `policy_reopen_history`:
+Các chính sách `source-extract-v2`, `html-submission-v1` và `zip-signature-v1` ra đời từ những phiên bản bị chặn nhầm trong các lượt chạy trước (runtime trước `54e13ad`). Ở runtime cũ, `CorpusStorage.resume()` mở lại một lần các phiên bản này để tải lại theo chính sách mới. Đợt tổ chức lại mã (03/12/2026) đã bỏ cơ chế mở lại đó, vì bộ dữ liệu cuối được chạy lại từ đầu trên bố cục Drive mới và áp dụng các chính sách dưới đây ngay từ lần tải đầu tiên:
 
 | **Trạng thái / lỗi cũ** | **Ví dụ điển hình** | **Nguyên nhân theo chính sách cũ** | **Quy tắc hiện hành** |
 | :--- | :--- | :--- | :--- |
@@ -78,4 +78,4 @@ Phiên bản từng thất bại dưới chính sách cũ được `CorpusStorag
 | `invalid_response` | `2507.18567v1` (EPTCS) | Bài nộp HTML nén gzip bị nhầm là trang lỗi HTML. | Xếp payload HTML nén gzip vào `no_tex_source` (`html-submission-v1`). |
 | `archive_error` | `2502.11434v1` (`PKS0605-085.bbl`) | Chỉ kiểm tra 2 byte `PK` nên tar có tệp đầu `PK...` bị đọc nhầm thành ZIP. | Yêu cầu chữ ký ZIP đầy đủ 4 byte `PK\x03\x04` / `PK\x05\x06` / `PK\x07\x08` (`zip-signature-v1`). |
 
-Nếu phiên bản vẫn tiếp tục gặp lỗi sau khi đã mở lại dưới chính sách mới, hệ thống giữ nguyên trạng thái lỗi và không mở lại lặp vô hạn.
+Phiên bản vẫn lỗi dưới chính sách hiện hành giữ nguyên trạng thái lỗi kèm bằng chứng. Các trạng thái lỗi vĩnh viễn được chấp nhận (`unsafe_archive`, `size_limit`, `http_error_404_unverified`; Q&A 23.2) không còn chặn việc tra lịch sử phiên bản của bài từ runtime `1fb4f6f`, nên bài vẫn có metadata đầy đủ và được xuất chính thức với ghi chú ngoại lệ source.
