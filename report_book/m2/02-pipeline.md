@@ -1,5 +1,9 @@
 # Quy trình phân tích cú pháp và khử trùng lặp
 
+:::{note}
+Mô tả phương pháp dựa trên mã nguồn đã audit, không phải kết quả xác nhận của campaign hiện chạy. Parser là bộ xử lý LaTeX có phạm vi hỗ trợ hữu hạn; trường hợp không chứng minh được ngữ nghĩa phải giữ lỗi hoặc trạng thái partial có bằng chứng.
+:::
+
 ## 1. Dò tìm đường biên dịch đa tệp
 
 Mã nguồn của một bài báo trên arXiv thường nằm ở nhiều tệp `.tex` khác nhau và nối với nhau qua lệnh `\input` hoặc `\include`.
@@ -47,8 +51,8 @@ Khử trùng lặp chạy trên hai cấp độ:
 ### 4.1. Khử trùng lặp mục trích dẫn
 
 Khi sửa bài, tác giả có thể đổi khóa trích dẫn hoặc cập nhật thông tin:
-- Hợp nhất các trường: Nếu hai mục trích dẫn ở hai phiên bản chỉ về cùng một tài liệu, hệ thống hợp nhất các trường thông tin. Ví dụ, phiên bản 1 dùng khóa `vaswani2017` với các trường title, author, year. Phiên bản 2 đổi khóa thành `vit_transformer` và thêm trường doi. Phiên bản 3 giữ khóa `vit_transformer` nhưng bỏ trường year. Bản ghi gộp sẽ chọn khóa `vit_transformer` và chứa đủ bốn trường: title, author, year, doi.
-- Đổi tên lệnh `\cite`: Các lệnh trích dẫn `\cite{vaswani2017}` ở các đoạn văn bản thuộc phiên bản 1 được đổi thành `\cite{vit_transformer}` để trỏ đúng khóa đã chọn.
+- Hợp nhất các trường: Nếu hai mục trích dẫn ở hai phiên bản chỉ về cùng một tài liệu, hệ thống hợp nhất các trường thông tin. Ví dụ minh họa: phiên bản 1 dùng `vaswani2017` với title, author, year; phiên bản 2 dùng `vit_transformer` và thêm doi. Bản ghi gộp giữ key `vaswani2017` của version sớm hơn và đủ bốn trường. Mã `unify()` chọn key theo thứ tự version tất định, ưu tiên nguồn strict trước nguồn recovery khi áp dụng. Trường xung đột được ghi nhận; thứ tự lựa chọn không chứng minh giá trị nào đúng.
+- Đổi tên lệnh `\cite`: Trong ví dụ trên, `\cite{vit_transformer}` ở version sau đổi thành `\cite{vaswani2017}` theo alias map. Bibliography cần được kiểm chứng trong chính version chứa citation.
 
 ### 4.2. Khử trùng lặp nội dung toàn văn
 

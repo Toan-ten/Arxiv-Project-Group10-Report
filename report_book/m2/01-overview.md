@@ -1,5 +1,22 @@
 # Tổng quan và cấu trúc dữ liệu
 
+:::{important} Trạng thái ngày 04/12/2026
+M2 đang chạy trên Colab theo thông tin nhóm. Trang này mô tả kiến trúc, không chứng nhận kết quả toàn corpus. Revision thực thi phải lấy từ manifest/definition của campaign; hiện chưa được cung cấp cho báo cáo.
+:::
+
+```{mermaid}
+flowchart TD
+    A["Snapshot nguồn M1 đã kiểm định"] --> B["Root detection + multi-file resolution"]
+    B --> C["Hierarchy parsing + content normalization"]
+    B --> D["Bibliography extraction + unification"]
+    D --> E["Citation-key rewriting"]
+    C --> E
+    E --> F["Content deduplication qua versions"]
+    F --> G["Validation + elements / hierarchy / bibtex"]
+```
+
+*Sơ đồ kiến trúc: bibliography union và aliases được xác định trước khi hợp nhất nội dung. Kết quả strict/partial, conflicts và provenance được đánh giá riêng.*
+
 ## 1. Mục tiêu của Giai đoạn 2
 
 Giai đoạn 2 chuyển dữ liệu thô từ Giai đoạn 1 thành dữ liệu có cấu trúc cây và khử trùng lặp. Đầu vào là các tệp mã nguồn `.tex` và `.bib` của mọi phiên bản.
