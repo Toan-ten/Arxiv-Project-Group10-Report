@@ -43,3 +43,10 @@ def test_placeholder_benchmark_does_not_render_sample_hardware(monkeypatch):
     assert len(tables) == 1
     assert all(row[1] is None for row in tables[0][2])
     assert "Chưa có benchmark" in messages[0]
+
+
+def test_pull_request_build_cannot_deploy_pages():
+    config = yaml.load((ROOT / ".github/workflows/deploy-book.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+    assert config["on"]["pull_request"]["branches"] == ["main"]
+    assert config["jobs"]["deploy"]["if"] == "github.ref == 'refs/heads/main'"
+    assert config["permissions"] == {"contents": "read"}

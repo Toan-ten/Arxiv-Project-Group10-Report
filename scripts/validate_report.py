@@ -14,6 +14,8 @@ BOOK = ROOT / "report_book"
 
 
 def validate():
+    from import_m2_snapshot import check_current
+    print("M2 input snapshot:", check_current())
     config = yaml.safe_load((BOOK / "myst.yml").read_text(encoding="utf-8"))
     targets = []
 

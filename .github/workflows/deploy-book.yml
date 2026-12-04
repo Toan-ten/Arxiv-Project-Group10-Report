@@ -1,6 +1,14 @@
 name: Deploy Jupyter Book to GitHub Pages
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "report_book/**"
+      - "scripts/**"
+      - "tests/**"
+      - "requirements-dev.txt"
+      - ".github/workflows/deploy-book.yml"
   push:
     branches: [main]
     paths:
@@ -15,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: github-pages
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 
 env:

@@ -33,8 +33,7 @@ project:
         - file: m2/data-contract.md
     - file: appendix.md
 site:
-  # Pinned renderer compatible with MyST in Jupyter Book 2.1.7.
-  template: https://github.com/myst-templates/book-theme/archive/23f2df5493e23dfb1d9433c8aa64c87beb4232a3.zip
+  template: book-theme
   options:
     logo_text: "arXiv · Nhóm 10"
     style: m2/report.css

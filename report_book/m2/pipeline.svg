@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="650" viewBox="0 0 660 650" role="img" aria-labelledby="title desc">
+  <title id="title">Kiến trúc xử lý M2 của Group 10</title>
+  <desc id="desc">Nguồn M1 đi qua root detection. Hierarchy và bibliography được chuẩn bị, rồi đổi citation keys, dedup và kiểm định xuất ba bảng. Đây là sơ đồ kiến trúc, không xác nhận kết quả thực nghiệm.</desc>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#155e75"/></marker></defs>
+  <g fill="none" stroke="#155e75" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M330 72V108"/><path d="M330 170V194H170V220"/><path d="M330 194H490V220"/>
+    <path d="M170 292V320H330V346"/><path d="M490 292V320H330"/>
+    <path d="M330 408V444"/><path d="M330 506V542"/>
+  </g>
+  <g fill="#f0f9ff" stroke="#155e75" stroke-width="1.5">
+    <rect x="165" y="10" width="330" height="62" rx="8"/><rect x="165" y="108" width="330" height="62" rx="8"/>
+    <rect x="20" y="220" width="300" height="72" rx="8"/><rect x="340" y="220" width="300" height="72" rx="8"/>
+    <rect x="165" y="346" width="330" height="62" rx="8"/><rect x="165" y="444" width="330" height="62" rx="8"/>
+    <rect x="165" y="542" width="330" height="86" rx="8"/>
+  </g>
+  <g fill="#0f172a" text-anchor="middle" font-family="Arial, sans-serif" font-size="16">
+    <text x="330" y="46">Snapshot nguồn M1 đã kiểm định</text>
+    <text x="330" y="134">Root detection</text><text x="330" y="157">Multi-file resolution</text>
+    <text x="170" y="249">Hierarchy parsing</text><text x="170" y="273">Content normalization</text>
+    <text x="490" y="249">Bibliography extraction</text><text x="490" y="273">Unification + alias map</text>
+    <text x="330" y="383">Citation-key rewriting</text>
+    <text x="330" y="481">Content deduplication qua versions</text>
+    <text x="330" y="573">Validation + export</text><text x="330" y="601">elements · hierarchy · bibtex</text>
+  </g>
+</svg>

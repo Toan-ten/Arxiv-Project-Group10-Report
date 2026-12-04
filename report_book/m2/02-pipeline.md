@@ -4,6 +4,8 @@
 Mô tả phương pháp dựa trên mã nguồn đã audit, không phải kết quả xác nhận của campaign hiện chạy. Parser là bộ xử lý LaTeX có phạm vi hỗ trợ hữu hạn; trường hợp không chứng minh được ngữ nghĩa phải giữ lỗi hoặc trạng thái partial có bằng chứng.
 :::
 
+Đối chiếu tĩnh với mã nguồn `f20371c9e4795e9ec0f11593b1a341461a5d6e3a`: `src/m2/latex.py`, `_latex_roots.py`, `parser.py`, `bibliography.py`, `runner.py` và `scripts/m2_colab_benchmark.py`. Commit này chỉ là mốc đọc mã cho mô tả; revision thực thi và parser fingerprint phải lấy từ snapshot campaign.
+
 ## 1. Dò tìm đường biên dịch đa tệp
 
 Mã nguồn của một bài báo trên arXiv thường nằm ở nhiều tệp `.tex` khác nhau và nối với nhau qua lệnh `\input` hoặc `\include`.
@@ -13,6 +15,8 @@ Trong thư mục nguồn nộp lên arXiv thường có tệp nháp hoặc tệp
 - Lần theo lệnh liên kết: Bắt đầu từ tệp gốc, thuật toán lần theo mọi chỉ thị `\input` và `\include` đệ quy.
 - Bỏ qua lệnh bị chú thích: Các dòng lệnh bắt đầu bằng ký tự `%` hoặc chỉ thị nằm sau ký tự `%` được xem là chú thích và bị bỏ qua.
 - Loại bỏ tệp thừa: Các tệp `.tex` nằm trong thư mục nguồn nhưng không thuộc chuỗi liên kết `\input` hoặc `\include` từ tệp gốc sẽ bị loại bỏ.
+
+Đây là loại khỏi tập nội dung phân tích, không xóa tệp nguồn M1. Bộ chọn root kiểm tra vai trò tài liệu, đồ thị include và ràng buộc đường dẫn; không chọn tùy tiện tệp đầu tiên khi có nhiều root mơ hồ. Việc mở rộng macro và lệnh phụ được giới hạn vào các trường hợp có bằng chứng tĩnh.
 
 ## 2. Xây dựng cây phân cấp
 
@@ -43,6 +47,8 @@ Văn bản thô được chuẩn hóa qua ba bước:
 - Dọn dẹp mã LaTeX: Xóa các lệnh định dạng không mang ngữ nghĩa, gồm lệnh căn lề `\centering`, tùy chọn vị trí `[htpb]`, lệnh kẻ bảng `\midrule`, `\toprule`, `\bottomrule`, và lệnh chỉnh cỡ chữ `\small`, `\large`.
 - Chuẩn hóa công thức toán: Toán nội dòng được đưa đồng nhất về `$ ... $`. Toán khối được đưa về `\begin{equation} ... \end{equation}`.
 - Chuyển `\bibitem` thành BibTeX: Với bài báo định nghĩa trích dẫn bằng lệnh `\bibitem` trong TeX, bộ phân tích cú pháp dùng biểu thức chính quy để bóc tách tác giả, tiêu đề, năm và tạp chí sang định dạng BibTeX.
+
+Nguồn bibliography gồm `.bib`, `thebibliography`/`\bibitem` và các `.bbl` thuộc phạm vi hỗ trợ. Đường recovery có thể chỉ cứu được bibliography; trạng thái `bibliography_only` hoặc `bbl_fallback` không được tính là strict success của thân bài. Title/authors/year thiếu vẫn giữ null. Conflicts và alias map được giữ để kiểm định, không tự coi phép gộp là bằng chứng metadata đúng.
 
 ## 4. Khử trùng lặp qua các phiên bản
 
@@ -82,3 +88,9 @@ Bảng `hierarchy`: lưu các cạnh phân cấp theo phiên bản.
 | 2 | `2501-02642#s1` | `2501-02642#h2` |
 
 Cách lưu này giúp câu `s1` chỉ chiếm một dòng trong `elements`, trong khi `hierarchy` vẫn ghi nhận ở phiên bản 1 nó trực thuộc mục `h1`, còn ở phiên bản 2 nó trực thuộc mục `h2`.
+
+## 5. Kiểm định, checkpoint và benchmark
+
+Native runner kiểm tra schema phẳng, ID trùng, cạnh hierarchy liên kết đúng publication, chu trình và gốc document; sau đó xuất/đọc lại ba bảng Parquet và checksums. Từng version được chạy trong worker có timeout; timeout retryable không được đóng băng thành checkpoint hoàn tất. `empty_no_tex`, `input_error`, `source_unavailable`, `parse_error` và bibliography recovery được giữ riêng.
+
+Helper Colab xác minh archive/manifest/sidecar, fingerprint, native evidence và audit trước khi chứng nhận cohort. Nó xuất snapshot report bất biến với `READY.json`; complete nghĩa đủ cohort đã audit trong scope, không có nghĩa mọi version đều parse thành công. Tỷ lệ chỉ dùng versions thuộc cohort audit-verified; vẫn giữ raw outcomes riêng. Measured active time gồm verify/extract/parse/write/audit đã đo, không phải wall time cả campaign hoặc chỉ riêng parser.

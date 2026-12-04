@@ -1,20 +1,18 @@
-# Báo cáo M2 — build và tiếp nhận kết quả
+# Báo cáo M2 — build, PR và cập nhật snapshot
 
-## Phạm vi
+## Phạm vi bàn giao ngày 04/12/2026
 
-Nhánh `docs/m2-report-20261204` lấy nền từ `origin/main` tại `35be626` sau khi đồng đội merge M1 (`0287b8e`). Toàn bộ chỉnh sửa M1/trang chủ trước đó của Codex đã được bỏ khỏi working tree. Bản sao công việc cũ chỉ giữ trong `.report-build/scope-m2-20261204T104427Z`, không đưa vào commit hoặc artifact website.
+Theo người dùng, hạn nộp là 24:00 ngày 04/12/2026 (Asia/Ho_Chi_Minh). Nhánh `docs/m2-report-20261204` tiếp tục từ commit `9748999`, được rebase lên `origin/main` tại `6b8609e` sau các PR M1 và poster của nhóm. Rebase đổi hash commit nền M2; không force-push hoặc thay lịch sử main.
 
-Không sửa `report_book/m1`, dữ liệu M1, trang chủ, phụ lục hoặc tests M1. Thay đổi chung gồm dependencies, renderer theme, navigation M2 và build/workflow để notebook M2 thực thi khi compilation. Không sửa repository mã nguồn, chạy campaign, push hoặc deploy.
+Xung đột duy nhất là notebook thống kê M2: bản main chỉnh câu dẫn của skeleton, còn nhánh M2 thay skeleton bằng bảng đọc artifact. Giữ bản triển khai M2 và ý định bỏ cách diễn đạt bám đề. Các file M1, dữ liệu M1, trang chủ, phụ lục, tests M1 và poster không bị sửa so với main.
 
-## Môi trường local đã kiểm tra
+Lựa chọn `site.template: book-theme` giữ như main; CSS chỉ áp dụng class M2. Renderer này làm sơ đồ Mermaid mới bị trống trong kiểm tra browser, nên riêng sơ đồ kiến trúc M2 dùng SVG cục bộ, không thêm JavaScript hoặc thay theme M1. Đây là sơ đồ kiến trúc tĩnh, không phải kết quả thực nghiệm. Các bảng và biểu đồ thống kê vẫn được tính từ artifact trong lúc compilation.
 
-Windows PowerShell; Python 3.14.1, Jupyter Book 2.1.7, Node 22.17.0, npm 10.9.2. Dependencies trực tiếp ghim trong `report_book/requirements.txt`; packages chỉ cài trong `.venv` của report. Dependencies gián tiếp chưa khóa toàn bộ; CI Linux chưa chạy từ xa trong tác vụ này.
+## Build ngoại tuyến
 
-Renderer book-theme 1.4.1 ghim SHA `23f2df5493e23dfb1d9433c8aa64c87beb4232a3`: đã kiểm tra hiển thị rich outputs với MyST đi kèm Book 2.1.7. Theme mới hơn gây cảnh báo schema trên engine này. Backend Matplotlib inline bảo đảm rich figures được xuất khi thực thi notebook; không dùng backend Agg đơn thuần.
+Môi trường Windows đã kiểm tra: Python 3.14.1, Jupyter Book 2.1.7, Node 22.17.0, npm 10.9.2. Dependencies trực tiếp được ghim; dependencies gián tiếp chưa khóa toàn bộ. Không sửa Python toàn cục.
 
-## Lệnh tại root
-
-Node/npm cần sẵn trong PATH. Có thể gọi interpreter trực tiếp, không cần sửa execution policy Windows:
+Node/npm cần trong PATH. Từ root, dùng interpreter của venv:
 
 ```powershell
 & .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
@@ -25,37 +23,53 @@ Node/npm cần sẵn trong PATH. Có thể gọi interpreter trực tiếp, khô
 & .\.venv\Scripts\python.exe -B scripts/preview_report.py --port 8000
 ```
 
-`--fresh` chuyển output cũ vào `.report-build/<timestamp>/previous-build`, không xóa. Lệnh thực thi là `python -m jupyter_book build --html --execute --strict --ci --execute-parallel 1`. Kernel dùng đúng interpreter; runtime Jupyter riêng; đường dẫn dữ liệu tương đối. Hai trang tính toán M2 có `execute.cache: false` để thay snapshot cũng phải thực thi lại.
+`--fresh` giữ output cũ trong `.report-build/<UTC timestamp>/previous-build`, không xóa. Lệnh con thực tế: `python -m jupyter_book build --html --execute --strict --ci --execute-parallel 1`. Kernel sử dụng đúng interpreter, runtime riêng và backend matplotlib_inline. Hai notebook M2 đặt `execute.cache: false`; đổi snapshot cũng phải thực thi lại.
 
-Output: `report_book/_build/html`; preview: `http://127.0.0.1:8000/Arxiv-Project-Group10-Report/`. M2 overview ở `overview-1/`, statistics ở `statistics-1/`, benchmark ở `benchmark-1/`. Route M2 cũ `index-2/` chuyển đến overview. Root public URL giữ nguyên.
+Output: `report_book/_build/html`. Preview: `http://127.0.0.1:8000/Arxiv-Project-Group10-Report/overview-1/`. Statistics ở `statistics-1/`, benchmark ở `benchmark-1/`; route M2 cũ `index-2/` chuyển về overview. Đợi static export kết thúc trước khi kiểm assets.
 
-Script giữ log đã che token Jupyter, command, checksum đầu vào, exit code và kết quả kiểm execution/HTML trong `.report-build/<timestamp>`. Cần đợi static export hoàn tất trước khi xem HTML; đường dẫn asset tạm chỉ được thay ở cuối bước export. Workflow chỉ upload thư mục HTML, không upload log hoặc tài liệu root.
+Build không tải corpus, không gọi API lấy kết quả, không chạy parser/crawler và không đọc campaign đang ghi. Theme/npm có thể cần mạng. Logs đã che token Jupyter, command, input checksums và exit status nằm trong `.report-build/`, không đưa vào Git/website.
 
-## Dữ liệu M2
+## Quy trình nhận snapshot thật
 
-`m2_summary.json` và `m2_benchmark.json` vẫn là placeholder. File thiếu hiển thị chờ, JSON hỏng báo lỗi, `null` không đổi thành 0, hardware mẫu không được trình bày như số đo thực. Khi có snapshot đã chốt, đối soát provenance, phạm vi strict/partial/no-TeX và mẫu số trước khi cập nhật artifact. Xem `report_book/m2/data-contract.md`.
+Gửi nguyên một snapshot bất biến đã READY từ `reports/aggregate_0001-0200/snapshot-*/`, hoặc snapshot batch/partial có scope rõ. Cần đúng bảy file:
 
-Notebook chỉ đọc artifact report ngoại tuyến. Build có thể tải theme/npm dependencies, nhưng không tải corpus hoặc gọi API lấy kết quả. Chưa có dữ liệu M2 thật thì bản này là nền báo cáo, không phải nghiệm thu kết quả M2.
+1. `benchmark_summary.json`
+2. `benchmark_summary.csv`
+3. `paper_results.csv`
+4. `m2_errors.csv`
+5. `error_statistics.csv`
+6. `report_checksums.json`
+7. `READY.json`
 
-## Kết quả thực chạy ngày 04/12/2026
+Không dùng LATEST một mình, `.building-*`, folder ghi dở hoặc cộng các batch chồng lấn. Hợp đồng chi tiết: `report_book/m2/data-contract.md`.
 
-Các lệnh Python dưới đây dùng `.venv\Scripts\python.exe -X utf8 -B` ở root; browser check dùng Python có Playwright sẵn trên máy, không thêm Playwright vào dependencies CI.
+```text
+python scripts/import_m2_snapshot.py <closed-snapshot>
+python scripts/import_m2_snapshot.py <closed-snapshot> --apply
+python scripts/validate_report.py
+python -m pytest tests -q
+python scripts/build_report.py --fresh
+```
 
-| Lệnh | Kết quả |
-| :--- | :--- |
-| `-m pytest tests -q --basetemp=.report-build/pytest-m2-final-b` | 9 passed: 5 tests M1 giữ nguyên từ main và 4 tests M2 |
-| `scripts/validate_report.py` | PASS: 17 trang TOC, 33 code cells notebook, 14 local links; cấu hình/assets/kernelspec hợp lệ |
-| `-m pip check` | `No broken requirements found` |
-| `scripts/build_report.py --fresh` | Exit 0; 6 notebook thực thi, gồm cả 2 M2; 33 cells, 31 bảng, 8 PNG trên toàn Book; riêng M2 có 4 bảng sinh mới |
-| `scripts/verify_build.py` | PASS: 623 liên kết/assets HTML; đủ execution evidence của 2 notebook M2; không có cell lỗi |
-| `python -X utf8 -B .report-build/browser_m2_review.py` | PASS Chromium: overview/Mermaid, 3 bảng thống kê + 1 bảng benchmark, trạng thái pending, dark colors, menu mobile, route cũ; không có page errors |
-| `git diff --exit-code origin/main -- report_book/m1 report_book/data report_book/index.md report_book/appendix.md tests/test_m1_report_data.py` | Exit 0: không đổi nội dung M1/trang chủ/artifacts/tests M1 |
-| `git diff --check` | Không có lỗi whitespace; Git báo LF sẽ chuyển thành CRLF với workflow theo cấu hình checkout hiện có |
+Lệnh đầu chỉ kiểm; `--apply` cập nhật đúng `report_book/data/m2_summary.json`, `m2_benchmark.json`, `m2_snapshot_receipt.json`, sao lưu input cũ vào `.report-build/m2-imports/`. Nó kiểm READY/checksum, CSV/JSON, scope, version trùng, audit và mẫu số, không tự thay schema pipeline. Receipt giúp CI từ chối cặp input lệch snapshot hoặc bị sửa dở.
 
-Build evidence: `.report-build/20261204T104618465654Z/build.json` và `build.log`. Cả hai notebook M2 ghi `[cache ignored]`; các notebook M1 chạy từ cache trống của clean build. Không thay notebook outputs đã commit của M1.
+Importer chỉ xuất số tổng hợp và provenance cần thiết, không công khai raw error messages/paths riêng. Integrity của gói không thay full native audit. Các artifact M2 hiện vẫn placeholder; không áp dụng fixture vào report. Chỉ commit ba artifact mới sau khi review scope/provenance, rồi push nhánh M2 để PR build lại. Bảng, outcome chart và chart dedup có đủ evidence sẽ tự cập nhật; không cần viết lại notebook.
 
-Browser evidence: `.report-build/browser-m2-results.json`; ảnh trong `.report-build/screenshots-m2/` gồm `m2-overview.png`, `m2-statistics.png`, `m2-benchmark.png`, `m2-statistics-dark.png`, `m2-mobile.png`. Viewport mobile 390 px có document width 390 px; bấm menu đi đến `statistics-1/` đúng base URL. Đã mở ảnh overview, statistics và mobile để kiểm tra trực quan.
+Các chỉ số chưa có evidence vẫn null: BibTeX trước union kể cả recovery; độ sâu/kind hierarchy; RAM toàn cây tiến trình, disk peak/final size và wall đầu-cuối. Không dùng active time thay wall; không coi CPU-parent peak RSS là RAM toàn hệ thống. Shard Parquet và native evidence cần cho phân tích bổ sung được ghi chính xác trong hợp đồng dữ liệu.
 
-Lần kiểm browser đầu gặp timeout do test chưa chấp nhận slash cuối route; lần kế tiếp phát hiện server preview trả redirect `/statistics-1/` làm mất project base và dẫn đến 404. Đã sửa `preview_report.py` giữ base trong `Location`, khởi động lại server và chạy lại toàn bộ browser check thành công. Lỗi này được xác định ở preview local; chưa suy ra lỗi tương tự trên GitHub Pages.
+## CI và điều kiện trước merge
 
-Không có Plotly thực nghiệm M2 trong HTML vì đầu vào còn placeholder; không dựng chart từ số giả. Hover/zoom M2 với dữ liệu thật và CI/deployment từ xa chưa được xác nhận. Git source repository kiểm tra lại vẫn sạch; không chạy crawler/parser hoặc đọc campaign đang ghi.
+Workflow chạy khi PR vào main, thực thi tests/validator và clean build, chỉ upload thư mục HTML. Deploy job chỉ chạy khi ref là main. Không dùng pull_request_target và không cấp quyền ghi Pages cho build PR.
+
+Đã đọc GitHub API: Pages `build_type=workflow`, HTTPS và URL public đúng; environment github-pages chỉ cho nhánh main deploy. API branch protection trả `Branch not protected`; do đó phải tự kiểm PR mergeable, head SHA mới nhất và build success trước khi merge. Không sửa hosting/protection hoặc tự merge trong tác vụ này.
+
+## Kiểm chứng local
+
+- `python -m pytest tests -q --basetemp=.report-build/pytest-m2-pr-svg`: 17 passed, gồm tests M1 giữ nguyên và kiểm receipt, checksum, verified denominator, dữ liệu thiếu, fixture chart và PR deployment gate.
+- `python scripts/validate_report.py`: 17 trang TOC, 35 notebook code cells, 15 local links, input M2 pending; cấu hình/assets/kernelspec hợp lệ.
+- `python -m pip check`: No broken requirements found.
+- Build cuối `.report-build/20261204T133414142146Z/build.json` đã exit 0: 6 notebook, 35 cells, 32 bảng, 8 PNG trên toàn Book, riêng M2 4 bảng; 539 HTML links/assets hợp lệ. Có cảnh báo metadata theme `extra key ignored: multiple`, không làm strict build thất bại.
+- Chromium trên theme như main xác nhận bảng M2, mobile menu, width 390/390 px, dark colors và route cũ; không có page errors. Sơ đồ Mermaid trống đã được thay bằng SVG chỉ ở M2; browser check cuối yêu cầu ảnh tải thành công. Evidence: `.report-build/browser-m2-results.json` và `.report-build/screenshots-m2/`.
+- `git diff --exit-code origin/main -- report_book/m1 report_book/data/m1* report_book/index.md report_book/appendix.md tests/test_m1_report_data.py poster`: exit 0.
+
+M2 chưa có snapshot thật thì đây là nền report sẵn nhận dữ liệu, không phải nghiệm thu toàn bộ kết quả M2. Trạng thái CI/PR cuối được ghi ở PR và báo cáo bàn giao.
