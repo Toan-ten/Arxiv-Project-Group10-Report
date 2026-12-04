@@ -23,7 +23,7 @@ project:
         - file: m1/08-parameters.ipynb
         - file: m1/06-statistics.ipynb
         - file: m1/07-benchmark.ipynb
-    - title: "Giai đoạn 2: Phân tích cú pháp và chuẩn hóa"
+    - title: "Milestone 2 — Hierarchical parsing and standardization"
       children:
         - file: m2/01-overview.md
         - file: m2/02-pipeline.md

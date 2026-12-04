@@ -1,96 +1,55 @@
-# Quy trình phân tích cú pháp và khử trùng lặp
+# Parsing, normalization and cross-version union
 
-:::{note}
-Mô tả phương pháp dựa trên mã nguồn đã audit, không phải kết quả xác nhận của campaign hiện chạy. Parser là bộ xử lý LaTeX có phạm vi hỗ trợ hữu hạn; trường hợp không chứng minh được ngữ nghĩa phải giữ lỗi hoặc trạng thái partial có bằng chứng.
-:::
+## Evidence boundary
 
-Đối chiếu tĩnh với mã nguồn `f20371c9e4795e9ec0f11593b1a341461a5d6e3a`: `src/m2/latex.py`, `_latex_roots.py`, `parser.py`, `bibliography.py`, `runner.py` và `scripts/m2_colab_benchmark.py`. Commit này chỉ là mốc đọc mã cho mô tả; revision thực thi và parser fingerprint phải lấy từ snapshot campaign.
+The implementation review covers `src/m2/{latex,parser,bibliography,runner}.py`, the root/include modules, `scripts/m2_coverage_first.py` and their focused tests in the code repository. The local code snapshot inspected for this update is `f8b1574`; it is a review anchor, **not** an inferred runtime SHA for every member campaign. The final export combines strict evidence and recovery outputs, including cross-campaign member merges. Their verification guarantees must not be replaced by a claim that every record came from one clean parser run.
 
-## 1. Dò tìm đường biên dịch đa tệp
+No parser or recovery pipeline is invoked by report compilation.
 
-Mã nguồn của một bài báo trên arXiv thường nằm ở nhiều tệp `.tex` khác nhau và nối với nhau qua lệnh `\input` hoặc `\include`.
+## 1. Root selection and transitive file resolution
 
-Trong thư mục nguồn nộp lên arXiv thường có tệp nháp hoặc tệp mẫu không dùng. Để lấy đúng nội dung như trong tệp PDF, bộ phân tích cú pháp phải đi theo đường biên dịch:
-- Xác định tệp gốc: Quét các tệp `.tex` trong thư mục phiên bản để tìm tệp chứa lệnh `\documentclass`. Tệp này là gốc của quá trình biên dịch.
-- Lần theo lệnh liên kết: Bắt đầu từ tệp gốc, thuật toán lần theo mọi chỉ thị `\input` và `\include` đệ quy.
-- Bỏ qua lệnh bị chú thích: Các dòng lệnh bắt đầu bằng ký tự `%` hoặc chỉ thị nằm sau ký tự `%` được xem là chú thích và bị bỏ qua.
-- Loại bỏ tệp thừa: Các tệp `.tex` nằm trong thư mục nguồn nhưng không thuộc chuỗi liên kết `\input` hoặc `\include` từ tệp gốc sẽ bị loại bỏ.
+The strict path searches for a supported document root containing `\documentclass`, using document-role and include-graph evidence rather than simply picking the first `.tex` filename. Multiple plausible independent roots, unsafe paths and unsupported document boundaries can produce an explicit failure.
 
-Đây là loại khỏi tập nội dung phân tích, không xóa tệp nguồn M1. Bộ chọn root kiểm tra vai trò tài liệu, đồ thị include và ràng buộc đường dẫn; không chọn tùy tiện tệp đầu tiên khi có nhiều root mơ hồ. Việc mở rộng macro và lệnh phụ được giới hạn vào các trường hợp có bằng chứng tĩnh.
+Starting at the selected root, the resolver follows supported `\input` and `\include` references in source order, including transitive dependencies. Bounded static handling covers supported search-path declarations and related include forms. Comments and literal/verbatim contexts are treated separately so a commented-out command is not executed as a dependency. Repeated includes preserve their occurrence order while the included-file inventory identifies the files read.
 
-## 2. Xây dựng cây phân cấp
+Files outside this reachable interpretation are excluded from the parsed document; the source corpus is not deleted or rewritten. Dynamic TeX execution, arbitrary packages and ambiguous root arrangements are not claimed to be fully supported.
 
-Sau khi nối nội dung từ các tệp thuộc đường biên dịch, bộ phân tích cú pháp chuyển văn bản thành cây logic.
+## 2. Hierarchy and content units
 
-### 2.1. Cấu trúc cây
+A version begins with a document root. Sectioning commands establish nested headings; paragraphs and supported structural components organize content underneath them. Itemized, enumerated and description lists retain list/item structure instead of being flattened into one sentence.
 
-Mỗi phiên bản của bài báo được mô hình hóa thành một cây:
-- Gốc tài liệu: Đại diện cho toàn bộ tài liệu của phiên bản đó.
-- Các tầng trung gian: Tương ứng với các cấp mục `\chapter`, `\section`, `\subsection`, `\subsubsection` và `\paragraph`. Bộ phân tích cú pháp tự động nhận diện cấp bậc tương đối giữa các lệnh để gán mức phù hợp.
-- Môi trường liệt kê: Khối `\begin{itemize}` hoặc `\begin{enumerate}` là nút phân nhánh, mỗi mục con `\item` là một phần tử con ở cấp sâu hơn.
+The parser separates prose sentences, display mathematics and figure/table blocks. Sentence splitting accounts for supported mathematical, citation, abbreviation and literal contexts. Figure/table handling preserves meaningful captions and scientific commands within its supported normalization rules; it does not reconstruct image pixels removed from the M1 source archive.
 
-### 2.2. Ba dạng nút lá
+Acknowledgements and appendices remain part of the document where the source structure is supported. Bibliography regions are extracted separately and excluded from the body hierarchy. An unknown macro or unverified environment can prevent strict interpretation; preserving a raw span is not the same as interpreting it correctly.
 
-Nút lá là đơn vị nội dung nhỏ nhất trên cây, gồm:
-- Câu văn xuôi: Các đoạn văn bản thân bài được tách thành các câu đơn lẻ dựa trên dấu chấm ngắt câu. Các trường hợp không ngắt câu gồm: bên trong công thức toán, các từ viết tắt như i.e., e.g., et al., Fig. 1, Eq. 2, địa chỉ URL, và dấu chấm trong số thập phân như 3.1415.
-- Khối công thức toán: Nội dung của các môi trường toán khối như `\begin{equation}`, `\begin{align}`, `\begin{gather}` hoặc cặp dấu `$$...$$` được giữ thành một nút lá.
-- Hình ảnh và bảng biểu: Khối `\begin{figure}` và `\begin{table}` đều là nút lá dạng hình ảnh, giữ nguyên cấu trúc chú thích và nhãn.
+Focused implementation tests reviewed include `test_m2_root_include_round2b.py` (root ambiguity, include ordering and search paths), `test_m2_caption_normalization.py` (bounded caption expansion, mathematics, citations and labels), and the parsing/list/reference tests. These are code-review evidence; a completed dataset does not inherit semantic accuracy merely because fixture tests exist.
 
-### 2.3. Quy tắc loại trừ và bao hàm
+## 3. Formatting and mathematics normalization
 
-- Loại bỏ phần tài liệu tham khảo: Khối `\begin{thebibliography}` hoặc lệnh gọi tệp BibTeX `\bibliography` không đưa vào cây phân cấp vì danh mục trích dẫn được tách riêng sang bảng `bibtex`.
-- Giữ lại lời cảm ơn và phụ lục: Phần lời cảm ơn và phụ lục, thường viết dưới dạng không đánh số `\section*`, bắt buộc phải giữ lại trên cây phân cấp.
+Supported formatting wrappers and layout commands are removed or normalized while meaningful text, equations and citations are retained. Literal macro expansion is bounded: cyclic, dynamic or context-dependent expansions must not be silently interpreted as known scientific content.
 
-## 3. Chuẩn hóa nội dung
+Inline mathematics is represented consistently using inline delimiters; supported display-math environments are normalized into block-formula elements. The implementation protects literal/verbatim regions and does not claim equivalence for every possible TeX construction. Normalization notes and unresolved source evidence are retained for review.
 
-Văn bản thô được chuẩn hóa qua ba bước:
-- Dọn dẹp mã LaTeX: Xóa các lệnh định dạng không mang ngữ nghĩa, gồm lệnh căn lề `\centering`, tùy chọn vị trí `[htpb]`, lệnh kẻ bảng `\midrule`, `\toprule`, `\bottomrule`, và lệnh chỉnh cỡ chữ `\small`, `\large`.
-- Chuẩn hóa công thức toán: Toán nội dòng được đưa đồng nhất về `$ ... $`. Toán khối được đưa về `\begin{equation} ... \end{equation}`.
-- Chuyển `\bibitem` thành BibTeX: Với bài báo định nghĩa trích dẫn bằng lệnh `\bibitem` trong TeX, bộ phân tích cú pháp dùng biểu thức chính quy để bóc tách tác giả, tiêu đề, năm và tạp chí sang định dạng BibTeX.
+## 4. Bibliography extraction and citation-key unification
 
-Nguồn bibliography gồm `.bib`, `thebibliography`/`\bibitem` và các `.bbl` thuộc phạm vi hỗ trợ. Đường recovery có thể chỉ cứu được bibliography; trạng thái `bibliography_only` hoặc `bbl_fallback` không được tính là strict success của thân bài. Title/authors/year thiếu vẫn giữ null. Conflicts và alias map được giữ để kiểm định, không tự coi phép gộp là bằng chứng metadata đúng.
+The implementation reads supported `.bib` resources and explicit `thebibliography`/`\bibitem` material, with bounded `.bbl` handling and recovery paths. Available fields are extracted without inventing missing metadata. A reference-only recovery can therefore succeed even if the body cannot pass the strict gate.
 
-## 4. Khử trùng lặp qua các phiên bản
+Within a publication, duplicate references across versions are merged using the implemented identity rules. Complementary fields are unioned; conflicting observed values are recorded. Canonical key selection is deterministic in version order, with strict evidence prioritized over recovered bibliography where applicable. A first retained field or key is a reproducibility choice, not independent proof that the value is correct.
 
-Khử trùng lặp chạy trên hai cấp độ:
+Each version receives an alias map. Supported `\cite` forms are rewritten only when the key has evidence in that version and maps to an existing canonical entry. Unknown citations are not resolved by borrowing unrelated evidence from another version. Wildcard `\nocite{*}` is retained under its explicit policy and is not interpreted as proof of every entry's use.
 
-### 4.1. Khử trùng lặp mục trích dẫn
+## 5. Strict parsing versus partial body export
 
-Khi sửa bài, tác giả có thể đổi khóa trích dẫn hoặc cập nhật thông tin:
-- Hợp nhất các trường: Nếu hai mục trích dẫn ở hai phiên bản chỉ về cùng một tài liệu, hệ thống hợp nhất các trường thông tin. Ví dụ minh họa: phiên bản 1 dùng `vaswani2017` với title, author, year; phiên bản 2 dùng `vit_transformer` và thêm doi. Bản ghi gộp giữ key `vaswani2017` của version sớm hơn và đủ bốn trường. Mã `unify()` chọn key theo thứ tự version tất định, ưu tiên nguồn strict trước nguồn recovery khi áp dụng. Trường xung đột được ghi nhận; thứ tự lựa chọn không chứng minh giá trị nào đúng.
-- Đổi tên lệnh `\cite`: Trong ví dụ trên, `\cite{vit_transformer}` ở version sau đổi thành `\cite{vaswani2017}` theo alias map. Bibliography cần được kiểm chứng trong chính version chứa citation.
+The opt-in coverage-first adapter consumes verified paired strict/recovery evidence and checks source fingerprints, strict payload identity and source spans. It does not rerun the native parser or change native checkpoints. Existing strict successes remain strict; useful recovered body regions receive a separate partial contract.
 
-### 4.2. Khử trùng lặp nội dung toàn văn
+In the inspected `coverage-first-partial-v1` adapter, prose fragments, citations and inline mathematics are reassembled into sentence candidates. Supported headings, components, lists, figures and block mathematics use native kinds. Opaque/literal regions can remain in sidecars while being excluded from interpreted body elements. A modest non-bibliography body gate is required: at least 20 prose words, or at least 5 words together with a substantive formula/figure region. This gate indicates useful exported content; it is not a semantic correctness threshold.
 
-Khử trùng lặp phần tử chạy sau bước dọn dẹp định dạng để tránh khoảng trắng làm lệch kết quả so sánh.
+`test_m2_coverage_first.py` explicitly checks unknown science retention in sidecars, own-version citation diagnostics, literal citation protection, rejection of raw-only/heading-only/reference-only bodies, source-span validation and deterministic cross-version IDs. Missing citation evidence remains diagnostic. The final `diagnostic_only` outcome exports no qualifying body; a `failed` final label can also retain a valid no-TeX or source-unavailable condition from the original record.
 
-Khi một câu hoặc công thức xuất hiện ở nhiều phiên bản với nội dung văn bản sau khi dọn dẹp trùng khớp nhau, hệ thống cấp phát một `element_id` duy nhất trong bảng `elements`. Cấu trúc cây của từng phiên bản được lưu riêng trong bảng `hierarchy`.
+## 6. Element deduplication and publication
 
-Ví dụ dưới đây thể hiện một bài báo gồm hai phiên bản có câu `s1` giữ nguyên nội dung nhưng nằm ở hai tiêu đề khác nhau qua hai phiên bản:
+Element identity is assigned after the supported cleanup/normalization steps. Unchanged normalized content can share a publication-scoped `element_id`, while hierarchy edges retain version-specific placement. Partial elements are admitted through their own validated adapter; strict status is not upgraded because recovery produced nodes.
 
-Bảng `elements`: lưu tập hợp phần tử phân biệt.
+The native runner validates ownership, columns, unique keys, hierarchy references/cycles and document roots, then writes and reads back flat Parquet tables. Member finalization and the group merge add bounded schema/count/checksum verification. That structural pipeline does not prove that every equation, section boundary, sentence or reference was interpreted correctly.
 
-| **element_id** | **kind** | **content** |
-| :--- | :--- | :--- |
-| `2501-02642#root1` | `document` | Phiên bản 1 gốc |
-| `2501-02642#root2` | `document` | Phiên bản 2 gốc |
-| `2501-02642#h1` | `heading` | Introduction |
-| `2501-02642#h2` | `heading` | Background and Related Work |
-| `2501-02642#s1` | `sentence` | We study the citation matching problem on arXiv. |
-
-Bảng `hierarchy`: lưu các cạnh phân cấp theo phiên bản.
-
-| **version** | **element_id** | **parent_id** |
-| :--- | :--- | :--- |
-| 1 | `2501-02642#h1` | `2501-02642#root1` |
-| 1 | `2501-02642#s1` | `2501-02642#h1` |
-| 2 | `2501-02642#h2` | `2501-02642#root2` |
-| 2 | `2501-02642#s1` | `2501-02642#h2` |
-
-Cách lưu này giúp câu `s1` chỉ chiếm một dòng trong `elements`, trong khi `hierarchy` vẫn ghi nhận ở phiên bản 1 nó trực thuộc mục `h1`, còn ở phiên bản 2 nó trực thuộc mục `h2`.
-
-## 5. Kiểm định, checkpoint và benchmark
-
-Native runner kiểm tra schema phẳng, ID trùng, cạnh hierarchy liên kết đúng publication, chu trình và gốc document; sau đó xuất/đọc lại ba bảng Parquet và checksums. Từng version được chạy trong worker có timeout; timeout retryable không được đóng băng thành checkpoint hoàn tất. `empty_no_tex`, `input_error`, `source_unavailable`, `parse_error` và bibliography recovery được giữ riêng.
-
-Helper Colab xác minh archive/manifest/sidecar, fingerprint, native evidence và audit trước khi chứng nhận cohort. Nó xuất snapshot report bất biến với `READY.json`; complete nghĩa đủ cohort đã audit trong scope, không có nghĩa mọi version đều parse thành công. Tỷ lệ chỉ dùng versions thuộc cohort audit-verified; vẫn giữ raw outcomes riêng. Measured active time gồm verify/extract/parse/write/audit đã đo, không phải wall time cả campaign hoặc chỉ riêng parser.
+Before-union element and BibTeX counts were not independently measured in the supplied benchmark. The report consequently does not estimate deduplication savings from hierarchy edges, final table sizes or the number of versions.

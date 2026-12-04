@@ -9,3 +9,4 @@ ipykernel==7.4.0
 jupyter-server==2.21.1
 tabulate==0.10.0
 tzdata==2026.6
+pyarrow==26.0.1

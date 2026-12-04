@@ -1,63 +1,53 @@
-# Đầu vào và tái lập báo cáo M2
+# Source data and reproducible compilation
 
-## Snapshot ngoại tuyến
+## Authoritative inputs
 
-Hai notebook đọc `../data/m2_summary.json` và `../data/m2_benchmark.json` trong lúc biên dịch. File thiếu hoặc `is_placeholder: true` hiển thị **chưa có số đo**. `null` giữ nguyên ý nghĩa thiếu; số 0 chỉ dùng khi có phép đo bằng 0. JSON hỏng phải báo lỗi, không đổi thành trang kết quả rỗng.
+The final export is in the [Group 10 final folder](https://drive.google.com/drive/folders/1vVUHn52LH-GTjs_nr-P5vyKgGnDXkEsZ), under `merged-m2-group10-full-cohorts-0001-0200/`:
 
-Các artifact hiện có vẫn là placeholder; không lấy thông tin hardware mẫu làm cấu hình benchmark thực. Không chạy parser, gọi API, tải corpus hoặc đọc checkpoint đang được campaign ghi trong lúc build.
+- `GROUP_MERGE_COMPLETE.json`, `manifest.json`, `source_members.json`;
+- `version_results.csv`, `version_results.json`;
+- `benchmark_summary.json`, `benchmark_by_member.json`;
+- `elements.parquet` for the element-kind distribution; `bibtex.parquet` and `hierarchy.parquet` are optional additional local inputs for full file checksum/row-count verification;
+- `member_manifests/` remains underlying merge provenance; it is not replaced or modified by the report.
 
-## Hợp đồng tiếp nhận
+The [actual benchmark folder](https://drive.google.com/drive/folders/1Aon9BATTTOSKaKxECLxxwyzPiZXMp9Tq) supplies `benchmark_group10_m2.json`, `per_member_benchmark.csv`, `per_cohort_benchmark.csv` and `benchmark_limitations.md`. These measurements are primary for time/RSS/storage, rather than the count-oriented merge summary.
 
-Định dạng đầu vào thực tế đã đối chiếu với `scripts/m2_colab_benchmark.py` của code repository. Cần cung cấp **nguyên một thư mục snapshot đã đóng**, gồm đúng bảy file sau:
+## Prepare local paths
 
-| File bắt buộc | Vai trò |
-| :--- | :--- |
-| `benchmark_summary.json` | Scope, provenance, counts, mẫu số, active time và môi trường từng invocation |
-| `benchmark_summary.csv` | Tổng hợp cohort và dòng `ALL_REQUESTED` để đối chiếu |
-| `paper_results.csv` | Một dòng/publication/version, trạng thái, audit và worker timing |
-| `m2_errors.csv` | Diagnostic quan sát; không suy nguyên nhân từ thông báo |
-| `error_statistics.csv` | Nhóm lỗi, tỷ lệ và mẫu số diagnostic/version |
-| `report_checksums.json` | SHA-256 của năm file dữ liệu |
-| `READY.json` | Xác nhận snapshot đã publish và hash của checksum manifest |
+Download/copy completed source files into two local directories outside Git. Do not point the script at a directory being written by a live campaign. Large Parquet, archives and raw/private paths must not be committed.
 
-Ưu tiên snapshot `reports/aggregate_0001-0200/snapshot-*/` khi đủ scope toàn nhóm. Snapshot batch/partial vẫn nhập được nhưng giữ nguyên nhãn partial và phạm vi cohort; không cộng các snapshot chồng lấn hoặc cộng phần trăm giữa các batch. Không dùng `.building-*`, folder chưa có READY hoặc chỉ file `LATEST.json`. Chỉ copy snapshot bất biến đã xuất xong, không đọc campaign/checkpoint đang được ghi.
+With the report venv and Node/npm available, run from the report repository root:
 
-Từ root report repository, dùng Python của venv:
-
-```text
-python scripts/import_m2_snapshot.py <thu-muc-snapshot-da-dong>
-python scripts/import_m2_snapshot.py <thu-muc-snapshot-da-dong> --apply
-python scripts/validate_report.py
-python scripts/build_report.py --fresh
+```powershell
+$env:M2_MERGED_DIR = 'C:\path\to\merged-m2-group10-full-cohorts-0001-0200'
+$env:M2_BENCHMARK_DIR = 'C:\path\to\actual-benchmark'
+.venv\Scripts\python.exe scripts/prepare_m2_final.py
+.venv\Scripts\python.exe scripts/validate_report.py
+.venv\Scripts\python.exe -m pytest tests -q
+.venv\Scripts\python.exe scripts/build_report.py --fresh
+.venv\Scripts\python.exe scripts/preview_report.py --port 8000
 ```
 
-Lệnh đầu chỉ kiểm tra. `--apply` kiểm READY/checksum, scope, paper/version trùng, số đếm CSV/JSON, audit và mẫu số trước khi cập nhật **chỉ** `data/m2_summary.json`, `data/m2_benchmark.json` và `data/m2_snapshot_receipt.json`. Input cũ được sao lưu trong `.report-build/m2-imports/`. Không tải dữ liệu, không gọi helper/parser và không thay M1. Validation từ chối cặp input cập nhật dở hoặc sửa tay lệch receipt.
+Alternatively pass `--merged-dir`, `--benchmark-dir` and `--output` directly. Source paths are configuration, never hardcoded personal directories. Preparation uses Python/PyArrow declared in `report_book/requirements.txt`, streams SHA-256 checks and projects only `kind` from available `elements.parquet` in batches of 65,536 rows. It never calls a crawler/parser or downloads data.
 
-Importer chỉ xuất trường tổng hợp và provenance cần thiết; không đưa raw diagnostic paths/Drive URLs vào report. Kiểm checksum xác nhận tính toàn vẹn gói snapshot, không thay full native audit của pipeline. Tables/charts được tính khi build từ hai artifact này; dữ liệu fixture chỉ ở tests, không đi vào report.
+## Compact, publishable inputs
 
-Giữ các nhóm trường trình bày hiện có:
+Preparation creates `report_book/data/m2_final/` with:
 
-| Artifact | Nhóm trường |
-| :--- | :--- |
-| `m2_summary.json` | `parsing_overview`, `deduplication_metrics`, `hierarchy_distribution`, `parse_errors_analysis` |
-| `m2_benchmark.json` | `environment`, `time_metrics`, `memory_metrics`, `storage_metrics` |
+- `merge.json`: bounded verification scope, table totals, cohort ranges, storage and available Parquet checks;
+- `benchmark.json`, `members.csv`, `cohorts.csv`: actual measurements with private paths removed;
+- `versions.csv.gz`: path-free per-version identity/outcome/quality projection;
+- `element_kinds.csv`: batch-computed kind counts;
+- `receipt.json`: original source SHA-256 values, source-folder links, transformation description and checksums of the compact inputs.
 
-Snapshot thật cần campaign/run ID, timestamp, checksum đầu vào, parser/runtime/helper SHAs, scope paper/version và định nghĩa mẫu số. Đây là hợp đồng tiếp nhận đề xuất cho report, không thay đổi schema của parser. Không suy revision đang chạy từ HEAD mới nhất.
+The receipt is checked before compilation. Existing compact inputs are backed up under ignored `.report-build/final-input-backups/` when regenerated. No raw error messages, student-ID fields, Drive paths or large scientific payloads are copied into the report bundle. To build from another prepared bundle, set `M2_REPORT_INPUTS` to its directory; it must have a valid receipt.
 
-Importer đọc các giá trị này từ snapshot thực, giữ cả parser source/fingerprint và các parser SHAs quan sát. Chỉ tỷ lệ audit-verified được trình bày như tỷ lệ đã chứng nhận; raw outcomes và certified outcomes có bảng riêng. Measured active seconds không điền vào trường wall time đầu-cuối.
+## Checks and meanings
 
-`successful_parsed_versions` chỉ nhận strict successes đã được xác nhận. Partial, no-TeX, bibliography-only, failed và pending phải phân loại riêng. Số đếm trước/sau dedup dùng cùng tập version; không suy pre-dedup từ các bảng cuối. Coverage đối chiếu inventory M1 đã chốt; không sửa số liệu M1 từ tác vụ này.
+The preparation step rejects duplicate versions, missing/overlapping cohort ranges, marker/manifest checksum disagreement, CSV/JSON mismatch, member/cohort/group count inconsistencies, wrong success-rate denominators and inconsistent wall/RSS/storage aggregation. An available local Parquet is checked against its declared size, full SHA-256 and row count.
 
-Chỉ thay cờ placeholder sau khi snapshot được đối soát. Giữ provenance và nguồn đủ để tái lập kết quả; không thêm secrets, private Drive URLs hoặc raw corpus vào report.
+Compilation reads the compact inputs, calculates rates/publication coverage and renders tables and interactive plots. Notebook execution errors are not suppressed. The M2 notebooks disable execution cache; CI builds from a fresh output directory. Saved outputs and pasted screenshots do not supply the statistical figures.
 
-## Phần bảy file trên chưa chứng minh được
+The earlier `import_m2_snapshot.py` supports a different, historical seven-file benchmark snapshot. It is not used to reinterpret this final group format. Before-deduplication counts and unverified CPU-only execution remain unavailable; absent data is never changed into zero.
 
-- BibTeX trước union có cả nguồn recovery: `bibtex_count` trong CSV chỉ có cho strict successes, không đủ để suy tổng trước union của native output.
-- Độ sâu hierarchy và phân bố kind: cần các shard `native/<cohort>/run-*/data/elements/part-*.parquet` và `.../hierarchy/part-*.parquet` của cùng scope, kèm `definition.json`, `output_checksums.json` và provenance đã audit. `.../bibtex/part-*.parquet` dùng kiểm chi tiết bibliography.
-- RAM trung bình/đỉnh toàn cây tiến trình, disk đỉnh, dung lượng cuối và wall đầu-cuối: cần log đo thực có timestamp, units, sampling interval và scope. Không đổi `peak_rss_kib_linux` của process cha thành RAM cả hệ thống; không suy lại phép đo chưa được ghi.
-
-Các trường này tiếp tục là chưa có số đo cho đến khi có bằng chứng phù hợp. Snapshot complete không đồng nghĩa mọi chỉ số benchmark đã có hoặc mọi version thành công.
-
-## Biên dịch
-
-Hai notebook M2 dùng kernel `python3` và frontmatter `execute.cache: false`. Build có `--execute` thực thi lại từ artifact, không chỉ render saved outputs. Xem [hạn chế và điều kiện diễn giải](05-limitations.md).
+Preview: `http://127.0.0.1:8000/Arxiv-Project-Group10-Report/overview-1/`. Build output is `report_book/_build/html`; only that directory is uploaded by CI. Report source, data preparation evidence and large external inputs have separate roles.

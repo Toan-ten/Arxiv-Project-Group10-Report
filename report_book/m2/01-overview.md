@@ -1,63 +1,29 @@
-# Tổng quan và cấu trúc dữ liệu
+# Milestone 2: hierarchical parsing and standardization
 
-:::{important} Trạng thái ngày 04/12/2026
-M2 đang chạy trên Colab theo thông tin nhóm. Trang này mô tả kiến trúc, không chứng nhận kết quả toàn corpus. Revision thực thi phải lấy từ manifest/definition của campaign; hiện chưa được cung cấp cho báo cáo.
+Milestone 2 turns each publication's multi-version LaTeX sources into reusable content elements, a version-specific hierarchy and unified bibliography records. This chapter reports Group 10's completed consolidated export and its actual measured benchmark. The M1 chapters are preserved as a separate snapshot and analysis.
+
+## Scope and evidence
+
+The input scope is cohorts **0001–0200**, partitioned into four non-overlapping member ranges. The preparation step checks every cohort ID, publication/version identity, member assignment and numerical aggregate across the supplied CSV/JSON files. The statistics and performance pages calculate their tables and figures during compilation from a compact, integrity-checked projection of those sources.
+
+The primary sources are the [final group export](https://drive.google.com/drive/folders/1vVUHn52LH-GTjs_nr-P5vyKgGnDXkEsZ), under `merged-m2-group10-full-cohorts-0001-0200/`, and the [measured benchmark](https://drive.google.com/drive/folders/1Aon9BATTTOSKaKxECLxxwyzPiZXMp9Tq). `GROUP_MERGE_COMPLETE.json` is matched to the SHA-256 of `manifest.json`; referenced source files are checked before preparing report inputs.
+
+:::{important} Structural verification is a bounded claim
+The merge marker states `verified=true`, while the merged summary states `dataset_ready=false`. The merge's verification scope covers source markers/metadata, schema, row counts, CSV/JSON consistency and copied bytes. Cohort ZIP verification is inherited from member processing and was not independently repeated by the report. Neither flag certifies complete semantic interpretation of every paper. Partial results remain partial.
 :::
 
-![Luồng M2: nguồn M1, root và include, hierarchy và bibliography, đổi cite keys, dedup rồi validation và export.](pipeline.svg)
+## Processing architecture
 
-*Sơ đồ kiến trúc: bibliography union và aliases được xác định trước khi hợp nhất nội dung. Kết quả strict/partial, conflicts và provenance được đánh giá riêng.*
+![M2 processing: verified source evidence, bounded root/include processing, strict and partial paths, bibliography aliases, union, validation and export.](pipeline.svg)
 
-## 1. Mục tiêu của Giai đoạn 2
+The native parser constructs a strict interpretation when supported LaTeX semantics can be established. A separate, opt-in recovery/coverage-first path consumes paired source and strict evidence. It can retain useful body regions without weakening the strict success gate. Final records therefore distinguish `strict_success`, `partial_success`, `failed` and `diagnostic_only`.
 
-Giai đoạn 2 chuyển dữ liệu thô từ Giai đoạn 1 thành dữ liệu có cấu trúc cây và khử trùng lặp. Đầu vào là các tệp mã nguồn `.tex` và `.bib` của mọi phiên bản.
+## Three exported tables
 
-Ba công việc chính gồm:
-1. Phân tích cú pháp phân cấp: Tìm tệp gốc có lệnh `\documentclass`, lần theo các chỉ thị `\input` và `\include`, bỏ tệp thừa, và chuyển văn bản thành cây phân cấp.
-2. Chuẩn hóa văn bản: Dọn dẹp lệnh định dạng không mang ngữ nghĩa, đưa toán nội dòng về `$...$` và toán dạng khối về `\begin{equation}...\end{equation}`, rồi chuyển `\bibitem` thành BibTeX.
-3. Khử trùng lặp qua các phiên bản: Hợp nhất các trường trích dẫn trong BibTeX, đổi tên lệnh `\cite` tương ứng, và dùng chung định danh phần tử cho các đoạn nội dung không đổi sau khi dọn định dạng.
+- **elements:** publication-scoped content records with `element_id`, `arxiv_id`, `kind` and `content`. Normalized repeated content can share an ID across versions. Document roots retain version identity where required by the implementation.
+- **hierarchy:** version-specific links with `arxiv_id`, `version`, `element_id` and `parent_id`. Reusing an element does not erase its position in each version's tree.
+- **bibtex:** publication-scoped references with a canonical `citation_key`, type and available bibliographic fields. Missing title, authors, year, DOI, journal or URL are retained as missing rather than guessed.
 
-Dữ liệu đầu ra được lưu tại nhóm để phục vụ bài toán đối sánh ở Giai đoạn 3.
+The inspected native Arrow schema makes identity fields non-null; `elements.content` and bibliography descriptive fields can be nullable. Validation checks exact columns, identities, ownership, hierarchy links/cycles and bibliography keys before writing and reading back the tables.
 
-## 2. Cơ chế kho lưu trữ chung giữa các phiên bản
-
-Các phiên bản sửa đổi của một bài báo thường giữ nguyên phần lớn nội dung và chỉ cập nhật một số đoạn. Để tránh nhân bản dữ liệu, các phiên bản dùng chung những phần nội dung không đổi:
-- Bảng phần tử `elements`: Lưu tập hợp phần tử phân biệt của bài báo qua mọi phiên bản. Nếu một câu hoặc công thức xuất hiện ở nhiều phiên bản với nội dung trùng nhau sau khi dọn định dạng, phần tử đó chỉ lưu đúng một dòng trong `elements` và mang cùng một `element_id`.
-- Bảng cấu trúc `hierarchy`: Lưu các cạnh nối cha và con theo từng phiên bản. Một phần tử tạo từ phiên bản đầu có thể làm con của một tiêu đề mới ở phiên bản sau.
-- Bản ghi rỗng: Các phiên bản dạng PDF hoặc Word không có mã nguồn TeX sẽ không tạo phần tử nào trong `elements` và được ghi nhận trong thống kê độ bao phủ.
-
-## 3. Lược đồ ba bảng dữ liệu xuất bản
-
-Dữ liệu sau khi xử lý được chuyển thành ba bảng Parquet:
-
-Bảng `elements`: lưu các phần tử nội dung phân biệt qua mọi phiên bản.
-
-| **Tên cột** | **Kiểu dữ liệu** | **Ràng buộc** | **Ý nghĩa** |
-| :--- | :--- | :--- | :--- |
-| `element_id` | String | Non-null, khóa chính | Định danh phần tử, ví dụ `2501-02642#s1` |
-| `arxiv_id` | String | Non-null | Số hiệu bài báo |
-| `kind` | String | Non-null | Loại phần tử theo từ điển chuẩn: `document`, `heading` (các cấp chương/mục), `paragraph`, `itemize`, `item`, và ba dạng nút lá gồm `sentence`, `block_formula`, `figure` (bao gồm cả bảng biểu `table`) |
-| `content` | String | Nullable trong schema Parquet hiện tại | Nội dung văn bản sau khi dọn định dạng và chuẩn hóa toán |
-
-Bảng `hierarchy`: lưu các cạnh nối cha và con theo từng phiên bản.
-
-| **Tên cột** | **Kiểu dữ liệu** | **Ràng buộc** | **Ý nghĩa** |
-| :--- | :--- | :--- | :--- |
-| `arxiv_id` | String | Non-null | Số hiệu bài báo |
-| `version` | Integer | Non-null | Số thứ tự phiên bản |
-| `element_id` | String | Non-null | Định danh phần tử con |
-| `parent_id` | String | Non-null | Định danh phần tử cha hoặc gốc tài liệu |
-
-Bảng `bibtex`: lưu các mục trích dẫn đã hợp nhất qua mọi phiên bản.
-
-| **Tên cột** | **Kiểu dữ liệu** | **Ràng buộc** | **Ý nghĩa** |
-| :--- | :--- | :--- | :--- |
-| `arxiv_id` | String | Non-null | Số hiệu bài báo chứa trích dẫn |
-| `citation_key` | String | Non-null | Khóa trích dẫn đã chọn |
-| `entry_type` | String | Non-null | Loại trích dẫn như article, inproceedings, book |
-| `title` | String | Nullable | Tiêu đề tài liệu được trích dẫn; không tự điền nếu chưa trích xuất được |
-| `authors` | List of Strings | Nullable | Danh sách tác giả; không thay trường thiếu bằng danh sách đoán |
-| `year` | Integer | Nullable | Năm xuất bản |
-| `doi` | String | Nullable | Định danh đối tượng số nếu có |
-| `journal` | String | Nullable | Tên tạp chí hoặc kỷ yếu hội thảo |
-| `url` | String | Nullable | Đường dẫn trực tuyến |
+Continue with [methodology](02-pipeline.md), [dataset statistics](03-statistics.ipynb), [performance](04-benchmark.ipynb), [limitations](05-limitations.md) and [reproducibility](data-contract.md).
