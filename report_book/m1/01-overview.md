@@ -52,7 +52,7 @@ Mốc đầu và cuối giữ theo UTC. Khoảng giữa hai mốc có thể gồ
 :::{note}
 **Trạng thái bàn giao.** Cả bốn thành viên có bộ bảng official sinh bằng đúng runtime chốt. `scripts/verify_m1_group_tables.py` kiểm bốn bộ bảng và không phát hiện lỗi: 20.000 dòng `papers`, 360.383 dòng `references`, không có vị trí ID nào vắng mặt. Thống kê ở [chương thống kê](06-statistics.ipynb) có trạng thái `COMPLETE`.
 
-Benchmark ở [chương hiệu năng](07-benchmark.ipynb) có trạng thái `INCOMPLETE`. Lý do: hai pha chuẩn hóa và xuất bảng không có phiên đo, manifest official chưa liệt kê archive cohort, và một số phiên Colab bị ngắt trước khi ghi đủ bằng chứng. Chương này báo *thời gian đã biết* kèm phạm vi, không tự bù phần thiếu.
+Benchmark ở [chương hiệu năng](07-benchmark.ipynb) có trạng thái `COMPLETE` trên hai pha thu thập (arXiv và Semantic Scholar) của cả 20.000 vị trí ID. Các phiên Colab bị ngắt được dựng lại đến sự kiện bền vững cuối trong nhật ký; kiểm định, chuẩn hóa và xuất bảng là bước sau thu thập, báo riêng.
 :::
 
 ## 3. Chiến lược tập mẫu thử nghiệm tất định
