@@ -2,7 +2,7 @@
 
 ## 1. Đối sánh các phương thức tải nguồn và lựa chọn điểm cuối
 
-Sau khi xác định danh sách các phiên bản từ `v1` đến `vN`, hệ thống tải gói mã nguồn của từng phiên bản riêng lẻ. Đề bài giới thiệu ba phương thức tiếp cận nguồn tệp trên arXiv:
+Sau khi xác định danh sách các phiên bản từ `v1` đến `vN`, hệ thống tải gói mã nguồn của từng phiên bản riêng lẻ. Có ba phương thức tiếp cận nguồn tệp trên arXiv:
 
 | **Phương thức** | **Giao diện truy cập** | **Công cụ / Điểm cuối** | **Đánh giá mức độ phù hợp với đồ án** |
 | :--- | :--- | :--- | :--- |
@@ -31,14 +31,14 @@ Các định dạng nhị phân hoặc văn bản không khớp 5 trường hợ
 
 ### Lọc ảnh trong quá trình trích xuất
 
-Để giảm dung lượng lưu trữ theo đúng yêu cầu đề bài, `extract_source()` giải nén có chọn lọc từng thành viên vào thư mục tạm (`TemporaryDirectory`) thay vì gọi `extractall()`:
+Để giảm dung lượng lưu trữ, `extract_source()` giải nén có chọn lọc từng thành viên vào thư mục tạm (`TemporaryDirectory`) thay vì gọi `extractall()`:
 - Chỉ giữ lại các tệp có phần mở rộng thuộc tập `KEPT_SUFFIXES = {".tex", ".bib", ".bbl"}` (sau đó xét tiếp chính sách `.bbl`).
 - Toàn bộ tệp hình ảnh (`.png`, `.jpg`, `.pdf`, `.eps`, ...) và tệp trung gian biên dịch khác (`.aux`, `.log`, `.sty`, `.cls`, ...) bị bỏ qua ngay khi duyệt archive và cộng vào bộ đếm `removed_files`, không đi vào `working_corpus/`.
 - Các tệp `.tex` và `.bib` được giữ **nguyên vẹn từng byte** và bảo toàn cấu trúc đường dẫn tương đối (`relative paths`), giữ nguyên môi trường `figure` và lệnh `\includegraphics` trong mã LaTeX để phục vụ dựng cây tài liệu ở Giai đoạn 2.
 
-### Xử lý ngoại lệ `.bbl` (`bbl-exception-v1`, Q&A câu 18)
+### Xử lý ngoại lệ `.bbl` (`bbl-exception-v1`)
 
-Trên arXiv, một số bài báo không đính kèm `.bib` và cũng không viết `\bibitem` trực tiếp trong `.tex`, mà chỉ cung cấp tệp `.bbl` đã biên dịch sẵn. Theo phản hồi giảng viên ở Q&A câu 18, module `src.bbl_handling.apply_bbl_source_policy()` xử lý từng phiên bản theo quy tắc ba nhánh:
+Trên arXiv, một số bài báo không đính kèm `.bib` và cũng không viết `\bibitem` trực tiếp trong `.tex`, mà chỉ cung cấp tệp `.bbl` đã biên dịch sẵn. Module `src.bbl_handling.apply_bbl_source_policy()` xử lý từng phiên bản theo quy tắc ba nhánh:
 
 1. **Đã có `.bib` hoặc `\bibitem` đang hoạt động:** Nếu phiên bản đã có tệp `.bib` hoặc có lệnh `\bibitem` nằm ngoài vùng chú thích TeX (`% ...`) trong `.tex`, tệp `.bbl` được loại khỏi corpus và lưu nguyên bản bytes cùng mã SHA-256 vào thư mục artifact bên ngoài corpus (`derived_bibliography/`).
 2. **Thiếu cả `.bib` lẫn `\bibitem`:** Hệ thống chạy bộ chuyển đổi cục bộ `convert_structured_bbl()` (giới hạn tệp 20 MiB, UTF-8, hỗ trợ cấu trúc BibLaTeX `\entry` / `\field` không dùng mạng):
@@ -48,11 +48,11 @@ Trên arXiv, một số bài báo không đính kèm `.bib` và cũng không vi�
 
 Thao tác này không làm thay đổi nội dung hay mã băm của các tệp `.tex`/`.bib` gốc; khi khôi phục (`restore`) hoặc tiếp tục (`resume`), hệ thống xác minh cả checksum trong corpus lẫn index/artifact ngoài corpus.
 
-## 4. Xử lý bản ghi rỗng (PDF-only) và lỗi HTTP 404 (Q&A câu 23.2)
+## 4. Xử lý bản ghi rỗng (PDF-only) và lỗi HTTP 404
 
 Mọi phiên bản được phát hiện trong danh sách `v1..vN` đều phải có bản ghi trạng thái trong `manifest.json`:
 - **Phiên bản chỉ có PDF/PostScript hoặc HTML nén gzip:** Được ghi trạng thái kết thúc `no_tex_source` kèm danh sách tệp rỗng `[]` (`kept_bytes = 0`), không tạo thư mục `vN/` rỗng trên đĩa.
-- **Phiên bản gặp HTTP 404 tại `/src/{id}vN`:** Theo Q&A câu 23.2 và quy tắc của `CorpusStorage`, HTTP 404 không tự động bị chuyển thành `no_tex_source`. Hệ thống tiến hành bước đối soát bằng chứng rút bài (`verify_withdrawal` qua trang `/abs/{id}vN`):
+- **Phiên bản gặp HTTP 404 tại `/src/{id}vN`:** Theo quy tắc của `CorpusStorage`, HTTP 404 không tự động bị chuyển thành `no_tex_source`. Hệ thống tiến hành bước đối soát bằng chứng rút bài (`verify_withdrawal` qua trang `/abs/{id}vN`):
   - Nếu có bằng chứng phiên bản đã bị tác giả rút, trạng thái được ghi là `withdrawn_version` (trạng thái kết thúc hợp lệ).
   - Nếu không xác nhận được withdrawn và vẫn 404 sau kiểm tra, phiên bản giữ trạng thái `http_error_404_unverified` (lỗi vĩnh viễn có ghi chú). Khi chuẩn hóa (`m1-tables-v3`), bài báo vẫn được giữ một hàng trong bảng `papers` nếu có metadata hợp lệ, đồng thời phiên bản lỗi được liệt kê trong `source_exceptions` của báo cáo kiểm định.
 
@@ -78,4 +78,4 @@ Các chính sách `source-extract-v2`, `html-submission-v1` và `zip-signature-v
 | `invalid_response` | `2507.18567v1` (EPTCS) | Bài nộp HTML nén gzip bị nhầm là trang lỗi HTML. | Xếp payload HTML nén gzip vào `no_tex_source` (`html-submission-v1`). |
 | `archive_error` | `2502.11434v1` (`PKS0605-085.bbl`) | Chỉ kiểm tra 2 byte `PK` nên tar có tệp đầu `PK...` bị đọc nhầm thành ZIP. | Yêu cầu chữ ký ZIP đầy đủ 4 byte `PK\x03\x04` / `PK\x05\x06` / `PK\x07\x08` (`zip-signature-v1`). |
 
-Phiên bản vẫn lỗi dưới chính sách hiện hành giữ nguyên trạng thái lỗi kèm bằng chứng. Các trạng thái lỗi vĩnh viễn được chấp nhận (`unsafe_archive`, `size_limit`, `http_error_404_unverified`; Q&A 23.2) không còn chặn việc tra lịch sử phiên bản của bài từ runtime `1fb4f6f`, nên bài vẫn có metadata đầy đủ và được xuất chính thức với ghi chú ngoại lệ source.
+Phiên bản vẫn lỗi dưới chính sách hiện hành giữ nguyên trạng thái lỗi kèm bằng chứng. Các trạng thái lỗi vĩnh viễn được chấp nhận (`unsafe_archive`, `size_limit`, `http_error_404_unverified`) không còn chặn việc tra lịch sử phiên bản của bài từ runtime `1fb4f6f`, nên bài vẫn có metadata đầy đủ và được xuất chính thức với ghi chú ngoại lệ source.

@@ -13,7 +13,7 @@ Dữ liệu đầu ra được lưu tại nhóm để phục vụ bài toán đ�
 
 ## 2. Cơ chế kho lưu trữ chung giữa các phiên bản
 
-Các phiên bản sửa đổi của một bài báo thường giữ nguyên phần lớn nội dung và chỉ cập nhật một số đoạn. Để tránh nhân bản dữ liệu, đề bài quy định lưu trữ chung giữa các phiên bản:
+Các phiên bản sửa đổi của một bài báo thường giữ nguyên phần lớn nội dung và chỉ cập nhật một số đoạn. Để tránh nhân bản dữ liệu, các phiên bản dùng chung những phần nội dung không đổi:
 - Bảng phần tử `elements`: Lưu tập hợp phần tử phân biệt của bài báo qua mọi phiên bản. Nếu một câu hoặc công thức xuất hiện ở nhiều phiên bản với nội dung trùng nhau sau khi dọn định dạng, phần tử đó chỉ lưu đúng một dòng trong `elements` và mang cùng một `element_id`.
 - Bảng cấu trúc `hierarchy`: Lưu các cạnh nối cha và con theo từng phiên bản. Một phần tử tạo từ phiên bản đầu có thể làm con của một tiêu đề mới ở phiên bản sau.
 - Bản ghi rỗng: Các phiên bản dạng PDF hoặc Word không có mã nguồn TeX sẽ không tạo phần tử nào trong `elements` và được ghi nhận trong thống kê độ bao phủ.

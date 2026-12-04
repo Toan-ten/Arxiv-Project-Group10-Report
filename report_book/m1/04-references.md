@@ -13,9 +13,9 @@ Trong mã vận hành M1 (`src.m1.phases.s2` kết hợp `src.m1.s2.batch`, `src
 
 Mọi phản hồi batch đều phải qua bước kiểm tra độ dài mảng trả về, khớp thứ tự danh sách ID yêu cầu và xác minh định danh `externalIds.ArXiv` (`require_arxiv_identity = True`) trước khi ghi bất kỳ bằng chứng nào xuống đĩa. Khi lô gặp lỗi kích thước (`response_too_large`, HTTP 413/400) hoặc lỗi định danh (`arxiv_identity_mismatch`, `arxiv_identity_unverified`), `s2_batch.fetch_enrichment()` tự động **chia đôi lô đệ quy** để cô lập từng ID lỗi (còn HTTP 403/429 dừng ngay lập tức, không chia lô).
 
-Các quy tắc xử lý bản ghi S2 theo đúng mã nguồn chốt `1fb4f6f`/`f08804f` và Q&A câu 23.1:
+Các quy tắc xử lý bản ghi S2 trong mã nguồn chốt `1fb4f6f`/`f08804f`:
 
-- **Trường hợp `not_found` (Q&A câu 23.1):** Khi S2 trả phần tử `null` trong phản hồi HTTP 200 hợp lệ hoặc trả HTTP 404 (thường gặp với bài mới công bố chưa kịp lập chỉ mục trong 1–7 ngày), hệ thống ghi nhận trạng thái `not_found`. Theo Q&A câu 23.1, trạng thái `not_found` ở S2 **không** kết luận bài báo không tồn tại trên arXiv và nhóm **không** tự trích xuất `.bib`/`\bibitem` để thay thế cho `references` S2 trong M1 (tránh thiếu `ref_s2_id` và trùng lặp vai trò Giai đoạn 2).
+- **Trường hợp `not_found`:** Khi S2 trả phần tử `null` trong phản hồi HTTP 200 hợp lệ hoặc trả HTTP 404 (thường gặp với bài mới công bố chưa kịp lập chỉ mục trong 1–7 ngày), hệ thống ghi nhận trạng thái `not_found`. Trạng thái `not_found` ở S2 **không** kết luận bài báo không tồn tại trên arXiv và nhóm **không** tự trích xuất `.bib`/`\bibitem` để thay thế cho `references` S2 trong M1 (tránh thiếu `ref_s2_id` và trùng lặp vai trò Giai đoạn 2).
 - **Bản ghi gộp hợp lệ (`s2_merged_arxiv_record_v1`):** Nếu `ARXIV:<id>` trỏ tới bản ghi S2 mang một `externalIds.ArXiv` khác do S2 gộp hai ID của cùng một bài báo, quy tắc `identity_alias_evidence()` chỉ chấp nhận khi khóa tiêu đề chuẩn hóa (dài $\ge 10$ ký tự) khớp hoàn toàn với tiêu đề arXiv trong corpus **và** có ít nhất một họ tác giả chung.
 - **Xung đột danh tính ngoại lai hoặc khác công trình (`s2_foreign_arxiv_record_v1` & `s2_other_arxiv_record_v1`):** Khi bản ghi S2 mang arXiv ID khác nhưng không đạt điều kiện alias:
   - `s2_foreign_arxiv_record_v1`: Hai tiêu đề dài $\ge 10$ ký tự nhưng độ tương đồng `SequenceMatcher` $< 0{,}5$ (S2 trỏ nhầm sang bài báo khác hẳn).
@@ -30,11 +30,11 @@ Khi phải fallback về `GET /graph/v1/paper/ARXIV:{arxiv_id}/references`:
 - **Hỗ trợ arXiv ID kiểu cũ trước năm 2007:** Biểu thức chính quy `ID_PATTERN` chấp nhận cả định dạng mới (`YYMM.NNNNN`) lẫn định dạng lịch sử có dấu gạch chéo như `hep-th/9901001`, giữ nguyên vẹn trong `ref_arxiv_id` mà **không** áp bộ lọc dải ID được giao của nhóm lên `ref_arxiv_id` (vì tài liệu được trích dẫn có thể thuộc bất kỳ năm và chuyên ngành nào).
 - **Phân biệt `paperId` và `corpusId`:** Cột `ref_s2_id` lấy từ `citedPaper.paperId` của Semantic Scholar, không dùng `corpusId` thay thế.
 
-## 4. Quy ước ngày `ref_submission_date` (Q&A câu 19–20)
+## 4. Quy ước ngày `ref_submission_date`
 
 Semantic Scholar API chỉ cung cấp trường ngày xuất bản `publicationDate`, không có trường ngày nộp arXiv `submissionDate`:
 - Trong tệp trung gian `references.json`, hệ thống tách bạch `submission_date` (luôn là `null` do API S2 không cung cấp) và `publication_date` (chỉ nhận chuỗi ngày ISO hợp lệ từ `publicationDate`, không tự biến số năm `year` thành ngày 01/01).
-- Khi chiếu sang bảng `references` theo hợp đồng `m1-tables-v3` (phù hợp với Q&A câu 19), `src.m1.tables.projection.reference_rows()` lấy `ref_submission_date` theo thứ tự ưu tiên: `submission_date` của mục S2 (nếu có) $\rightarrow$ `publication_date` của mục S2 $\rightarrow$ `null` nếu thiếu cả hai. Luồng chuẩn hóa M1 **không** gọi API arXiv để tra ngược ngày cho tài liệu tham khảo (khác với phương án tùy chọn nêu ở Q&A câu 20) và không suy diễn ngày từ ID hoặc trường `updated`; mọi giá trị chiếu đều truy nguyên trực tiếp về checkpoint S2.
+- Khi chiếu sang bảng `references` theo hợp đồng `m1-tables-v3`, `src.m1.tables.projection.reference_rows()` lấy `ref_submission_date` theo thứ tự ưu tiên: `submission_date` của mục S2 (nếu có) $\rightarrow$ `publication_date` của mục S2 $\rightarrow$ `null` nếu thiếu cả hai. Luồng chuẩn hóa M1 **không** gọi API arXiv để tra ngược ngày cho tài liệu tham khảo và không suy diễn ngày từ ID hoặc trường `updated`; mọi giá trị chiếu đều truy nguyên trực tiếp về checkpoint S2.
 
 ## 5. Điều tiết tần suất, bảo mật khóa API và phục hồi dữ liệu
 
@@ -61,10 +61,10 @@ Quy tắc chiếu bảng `m1-tables-v3` (`src.m1.tables.projection`):
 | **Quyết định** | **Quy tắc áp dụng** | **Lý do kỹ thuật** |
 | :--- | :--- | :--- |
 | Định dạng ngày | `YYYY-MM-DD` theo múi giờ UTC cho `submission_date`, `revised_dates`, `ref_submission_date` | Lịch sử phiên bản từ Kaggle chỉ ghi ngày; chuẩn hóa một dạng thống nhất toàn bảng. |
-| `ref_submission_date` | `submission_date` S2, fallback `publication_date` S2; thiếu cả hai thì `null` | Theo Q&A câu 19; truy nguyên được về bằng chứng S2 trong checkpoint. |
+| `ref_submission_date` | `submission_date` S2, fallback `publication_date` S2; thiếu cả hai thì `null` | Truy nguyên được về bằng chứng S2 trong checkpoint. |
 | `venue` | Ưu tiên `journal-ref` Kaggle, rồi S2 `journal.name`, `venue`, `publicationVenue.name`; giải mã thực thể HTML (`&amp;` $\rightarrow$ `&`); loại bỏ tên máy chủ preprint (`ArXiv`, `arXiv.org`, `CoRR`) | Khắc phục trường hợp S2 điền tên máy chủ preprint hoặc ký tự HTML thô vào cột `venue` (`m1-tables-v3`). |
 | Chuẩn hóa văn bản | Gộp mọi khoảng trắng và ký tự xuống dòng/tab thành một dấu cách, loại bỏ ký tự điều khiển, giữ nguyên công thức LaTeX | Tránh gãy định dạng CSV/Parquet do ký tự xuống dòng trong `title` / `ref_title` từ S2. |
-| Ràng buộc khóa & gộp cạnh | `arxiv_id`, `ref_arxiv_id` khai báo `nullable=False`; gộp cạnh trùng `(arxiv_id, ref_arxiv_id)` và ghi sai khác vào `reference_conflicts.json` | Bảo đảm toàn vẹn khóa theo lược đồ đề bài. |
+| Ràng buộc khóa & gộp cạnh | `arxiv_id`, `ref_arxiv_id` khai báo `nullable=False`; gộp cạnh trùng `(arxiv_id, ref_arxiv_id)` và ghi sai khác vào `reference_conflicts.json` | Bảo đảm toàn vẹn khóa trong hai bảng công bố. |
 
 Bản xuất chính thức (`run_m1_official_export_member()`) chỉ được phép sinh khi vượt qua toàn bộ kiểm tra trong `_official_blockers`:
 - Kiểm định `m1-validation-v2` đạt `status == "completed"`;
